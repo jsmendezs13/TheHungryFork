@@ -863,6 +863,10 @@ document.write('<link rel="manifest" href="'+(A.manifest||'/staff-app.json')+'">
   .dw-t.sel { border:2px solid var(--blue); }
   .dw-t.moving { background:#E4ECF8; box-shadow:0 10px 22px rgba(43,33,26,.22); z-index:5; }
   .dw-t.moving.bad { background:var(--red-light); border:2px dashed var(--red); }
+  .dw-hist { display:flex; justify-content:flex-end; gap:.4rem; margin:0 0 .45rem; }
+  .dw-hist .rv-mini { display:inline-flex; align-items:center; gap:.3rem; }
+  .dw-hist .rv-mini svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .dw-hist .rv-mini:disabled { opacity:.38; cursor:default; }
   .dw-add { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem; margin:.2rem 0 .6rem; font-size:.76rem; color:var(--muted); }
   .dw-add span { margin-left:auto; }
   .dw-edit { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; background:#fff; border:1px solid var(--border); border-radius:14px; padding:.6rem .75rem; margin-bottom:.6rem; }
@@ -6990,6 +6994,7 @@ async function dwOpen(areaId, from){
     cols: room.drawn ? room.cols : 12, rows: room.drawn ? room.rows : 16,
     cells: Object.assign({}, room.cells || {}), tables: room.tables.map(t => Object.assign({}, t)),
     tool: 'gone', objName: '', objSel: null, sel: null, drag: null, paint: null, msg: '', bad: false, saving: false });
+  dwHistStart();
   RV.view = 'draw';
   render();
   window.scrollTo(0, 0);
@@ -7024,6 +7029,7 @@ function dwHtml(){
       + '<span>Long</span><button type="button" class="dw-pm" aria-label="One square shorter" onclick="dwSize(\'rows\',-1)">−</button><b>'+DW.rows+'</b><button type="button" class="dw-pm" aria-label="One square longer" onclick="dwSize(\'rows\',1)">+</button>'
       + '<button type="button" class="rv-mini dw-turn-room" onclick="dwTurnRoom()">&#8635; Turn the room</button>'
       + '<button type="button" class="rv-mini" onclick="dwStartOver()">Start over</button></div>'
+      + dwHistHtml()
       + '<div class="mp-floor-wrap"><div class="dw-grid" id="dw-grid"></div></div>'
       + '<div class="mp-sum" id="dw-sum"></div>'
       + '<div class="dw-msg'+(DW.bad?' bad':'')+'" role="status">'+esc(DW.msg)+'</div>'
@@ -7032,6 +7038,7 @@ function dwHtml(){
   const t = DW.sel !== null ? DW.tables.find(x => x.n === DW.sel) : null;
   const seats = DW.tables.reduce((n, x) => n + x.seats, 0);
   return head + '<p class="dw-hint">Drag each table to its place. Tap one to change its number, name, seats or shape.</p>'
+    + dwHistHtml()
     + '<div class="mp-floor-wrap"><div class="mp-floor dw-floor" id="dw-grid"></div></div>'
     + '<div class="dw-add"><button type="button" class="rv-mini" onclick="dwAdd(\'round\')">+ Round table</button><button type="button" class="rv-mini" onclick="dwAdd(\'square\')">+ Square table</button>'
     + '<span>'+DW.tables.length+' table'+(DW.tables.length===1?'':'s')+' · '+seats+' seats</span></div>'
@@ -7046,11 +7053,73 @@ function dwHtml(){
     + '<div class="dw-foot two"><button type="button" class="m-save" onclick="dwSave(this)"'+(DW.saving?' disabled':'')+'>Save the room</button>'
     + '<button type="button" class="m-btn" onclick="dwLeave()">Cancel</button></div>';
 }
+// ── r74 · UNDO AND REDO (Sebastian, 29 Nov: "we need the option for undo or the opposite … sometimes I want return back
+// in my steps"). Every change to the drawing (squares, size, turn, objects' names, tables: add, move, number, name,
+// seats, shape, turn, remove) is one step back; Redo goes forward again until the next change. Both steps of the drawing
+// share it; it lasts until the room is saved or the drawing is left. Ctrl+Z / Ctrl+Shift+Z (⌘ on a Mac) on a computer.
+function dwSnap(){ return JSON.stringify([DW.cols, DW.rows, DW.cells, DW.tables]); }
+function dwHistStart(){ DW.hist = []; DW.fut = []; DW.last = dwSnap(); DW.lastSel = DW.sel; DW.what = ''; }
+// called whenever the drawing is painted: a change since the last time is one step to undo
+function dwTrack(){
+  if(!DW.hist) return;
+  const now = dwSnap();
+  if(now !== DW.last){
+    DW.hist.push({ s: DW.last, what: DW.what || 'the last change', sel: DW.lastSel });
+    if(DW.hist.length > 200) DW.hist.shift();
+    DW.fut = []; DW.last = now;
+  }
+  DW.what = ''; DW.lastSel = DW.sel;
+  dwHistPaint();
+}
+function dwLoadSnap(snap){ const v = JSON.parse(snap); DW.cols = v[0]; DW.rows = v[1]; DW.cells = v[2]; DW.tables = v[3]; DW.last = snap; }
+function dwUndo(){
+  if(!DW.hist || !DW.hist.length || DW.saving) return;
+  const h = DW.hist.pop();
+  DW.fut.push({ s: DW.last, what: h.what, sel: DW.sel });
+  dwLoadSnap(h.s); dwKeepSel(h.sel);
+  DW.drag = null; DW.paint = null; DW.what = '';
+  DW.msg = 'Undone: ' + h.what + '.'; DW.bad = false;
+  dwPaint();
+}
+function dwRedo(){
+  if(!DW.fut || !DW.fut.length || DW.saving) return;
+  const f = DW.fut.pop();
+  DW.hist.push({ s: DW.last, what: f.what, sel: DW.sel });
+  dwLoadSnap(f.s); dwKeepSel(f.sel);
+  DW.drag = null; DW.paint = null; DW.what = '';
+  DW.msg = 'Redone: ' + f.what + '.'; DW.bad = false;
+  dwPaint();
+}
+function dwKeepSel(want){
+  DW.sel = DW.tables.some(t => t.n === want) ? want : DW.tables.some(t => t.n === DW.sel) ? DW.sel : null;
+  DW.lastSel = DW.sel;
+}
+function dwHistHtml(){
+  const u = DW.hist && DW.hist.length, r = DW.fut && DW.fut.length;
+  return '<div class="dw-hist">'
+    + '<button type="button" class="rv-mini dw-undo" id="dw-undo" onclick="dwUndo()"'+(u ? '' : ' disabled')+' title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>'
+    + '<button type="button" class="rv-mini dw-redo" id="dw-redo" onclick="dwRedo()"'+(r ? '' : ' disabled')+' title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>Redo</button></div>';
+}
+function dwHistPaint(){
+  const u = document.getElementById('dw-undo'), r = document.getElementById('dw-redo');
+  if(u){ u.disabled = !(DW.hist && DW.hist.length); u.setAttribute('aria-label', u.disabled ? 'Undo (nothing to undo)' : 'Undo: ' + DW.hist[DW.hist.length - 1].what); }
+  if(r){ r.disabled = !(DW.fut && DW.fut.length); r.setAttribute('aria-label', r.disabled ? 'Redo (nothing to redo)' : 'Redo: ' + DW.fut[DW.fut.length - 1].what); }
+}
+document.addEventListener('keydown', function(e){
+  if(typeof RV === 'undefined' || RV.view !== 'draw' || typeof TAB === 'undefined' || TAB !== 'reservations') return;
+  if(!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+  if(typing) return;                                   // inside a box, Ctrl+Z undoes the typing (the browser's own)
+  const k = String(e.key || '').toLowerCase();
+  if(k === 'z' && !e.shiftKey){ e.preventDefault(); dwUndo(); }
+  else if((k === 'z' && e.shiftKey) || k === 'y'){ e.preventDefault(); dwRedo(); }
+});
 function dwCell(){
   const avail = Math.max(240, (document.getElementById('rv-root') || {}).clientWidth || 340);
   return Math.max(12, Math.min(34, Math.floor(avail / DW.cols)));
 }
 function dwPaintGrid(){
+  if(!DW.drag && !DW.paint) dwTrack();             // r74: a change since the last paint = one step to undo
   const g = document.getElementById('dw-grid');
   if(!g) return;
   const C = dwCell(), room = { cols: DW.cols, rows: DW.rows, cells: DW.cells };
@@ -7091,10 +7160,11 @@ function dwTool(k){ DW.tool = k; dwPaint(); }
 function dwSize(field, d){
   const lo = 4, hi = field === 'cols' ? 30 : 40;
   DW[field] = Math.max(lo, Math.min(hi, DW[field] + d));
+  DW.what = 'the size of the room';
   Object.keys(DW.cells).forEach(k => { const [x, y] = k.split(',').map(Number); if(x >= DW.cols || y >= DW.rows) delete DW.cells[k]; });
   dwPaint();
 }
-function dwStartOver(){ DW.cells = {}; DW.msg = ''; dwPaint(); }
+function dwStartOver(){ DW.cells = {}; DW.msg = ''; DW.what = 'Start over'; dwPaint(); }
 // r47: the whole room a quarter turn to the right — squares, bar, door, objects and tables with it (twice = 180°)
 function dwTurnRoom(){
   if(DW.rows > 30){ DW.msg = 'A room this long cannot be turned (30 squares wide at most).'; DW.bad = true; dwPaint(); return; }
@@ -7105,7 +7175,7 @@ function dwTurnRoom(){
     const nx = R - t.y - f.h, ny = t.x;
     t.x = nx; t.y = ny; if(t.seats > 4) t.turned = !t.turned;
   });
-  DW.cols = R; DW.rows = C; DW.cells = cells;
+  DW.cols = R; DW.rows = C; DW.cells = cells; DW.what = 'the turn of the room';
   DW.msg = 'Turned a quarter to the right. Tap again to keep turning: twice = upside down.'; DW.bad = false;
   dwPaint();
 }
@@ -7148,6 +7218,7 @@ function dwRenameObj(){
   if(from === null) return;
   if(!to){ DW.msg = 'Write the new name first.'; DW.bad = true; dwPaint(); return; }
   Object.keys(DW.cells).forEach(k => { if(DW.cells[k] === 'Object:'+from) DW.cells[k] = 'Object:'+to; });
+  DW.what = 'the name ' + to + ' (it was ' + from + ')';
   DW.objSel = to; DW.objName = to; DW.msg = ''; DW.bad = false; dwPaint();
 }
 function dwSquareAt(e){
@@ -7177,10 +7248,14 @@ function dwPaintStart(e){
     if(P){
       const [a, b, c, d] = dwRect(P);
       for(let y = b; y <= d; y++) for(let x = a; x <= c; x++){ if(P.erase) delete DW.cells[x+','+y]; else DW.cells[x+','+y] = P.want; }
+      const nSq = (c - a + 1) * (d - b + 1), sq = nSq + (nSq === 1 ? ' square' : ' squares');
+      DW.what = P.erase ? (P.want === null ? 'restored ' + sq : 'cleared ' + sq) : P.want === 'gone' ? 'removed ' + sq
+        : P.want === 'Bar' ? sq + ' of bar' : P.want === 'Door' ? sq + ' of door' : sq + ' of ' + P.want.slice(7);
       if(DW.tool === 'Object' && !P.erase){ DW.objSel = P.want.slice(7); DW.objName = DW.objSel; dwPaint(); return; }
       if(DW.tool === 'Object'){ dwPaint(); return; }
     }
     dwPaintGrid();
+    dwHistPaint();
   };
 }
 function dwRect(P){ return [Math.min(P.x0, P.x1), Math.min(P.y0, P.y1), Math.max(P.x0, P.x1), Math.max(P.y0, P.y1)]; }
@@ -7219,7 +7294,7 @@ function dwFreeNumber(){
 function dwAdd(shape){
   const t = { n: dwFreeNumber(), seats: shape === 'round' ? 2 : 4, shape, x: 0, y: 0 };
   for(let y = 0; y < DW.rows; y++) for(let x = 0; x < DW.cols; x++){
-    if(dwFits(t, x, y)){ t.x = x; t.y = y; DW.tables.push(t); DW.sel = t.n; DW.msg = 'Table '+t.n+' added. Drag it to its place.'; DW.bad = false; dwPaint(); return; }
+    if(dwFits(t, x, y)){ t.x = x; t.y = y; DW.tables.push(t); DW.sel = t.n; DW.what = 'added table '+t.n; DW.msg = 'Table '+t.n+' added. Drag it to its place.'; DW.bad = false; dwPaint(); return; }
   }
   DW.msg = 'There is no free space left in this room.'; DW.bad = true; dwPaint();
 }
@@ -7243,7 +7318,7 @@ function dwDragStart(e){
     const d = DW.drag; DW.drag = null; g.onpointermove = null;
     if(!d) return;
     if(!d.moved){ DW.sel = DW.sel === n ? null : n; DW.msg = ''; DW.bad = false; dwPaint(); return; }
-    if(dwFits(t, d.x, d.y)){ t.x = d.x; t.y = d.y; DW.msg = ''; DW.bad = false; }
+    if(dwFits(t, d.x, d.y)){ t.x = d.x; t.y = d.y; DW.what = 'moved table '+dwTw(t); DW.msg = ''; DW.bad = false; }
     else { DW.msg = 'No room for table '+dwTw(t)+' there.'; DW.bad = true; }
     dwPaint();
   };
@@ -7254,13 +7329,13 @@ function dwTw(t){ return t.label || String(t.n); }
 function dwLabel(v){
   const t = dwSelected(); if(!t) return;
   const name = String(v || '').trim();
-  if(!name){ delete t.label; DW.msg = 'Table '+t.n+' shows its number.'; DW.bad = false; dwPaint(); return; }
+  if(!name){ delete t.label; DW.what = 'the name of table '+t.n; DW.msg = 'Table '+t.n+' shows its number.'; DW.bad = false; dwPaint(); return; }
   if(!/^[A-Za-z0-9-]{1,6}$/.test(name)){ DW.msg = 'A name is 1 to 6 letters or numbers, like B1.'; DW.bad = true; dwPaint(); return; }
   if(!/[A-Za-z]/.test(name)){ DW.msg = 'A name needs a letter, like B1. Without letters, leave it empty: the table shows its number.'; DW.bad = true; dwPaint(); return; }
   const up = name.toUpperCase();
   if(DW.tables.some(x => x !== t && x.label && x.label.toUpperCase() === up)){ DW.msg = 'Another table here is named '+up+'. Each table needs its own name.'; DW.bad = true; dwPaint(); return; }
   if(DW.otherNames && DW.otherNames[up]){ DW.msg = up+' is a table in '+DW.otherNames[up]+'. Each name is used once in the restaurant.'; DW.bad = true; dwPaint(); return; }
-  t.label = up; DW.msg = ''; DW.bad = false; dwPaint();
+  DW.what = 'the name of table '+(t.label || t.n); t.label = up; DW.msg = ''; DW.bad = false; dwPaint();
 }
 function dwNumber(v){
   const t = dwSelected(); if(!t) return;
@@ -7268,22 +7343,22 @@ function dwNumber(v){
   if(!Number.isInteger(n) || n < 1 || n > 999){ DW.msg = 'A table number is 1 to 999.'; DW.bad = true; dwPaint(); return; }
   if(n !== t.n && DW.tables.some(x => x.n === n)){ DW.msg = 'Table '+n+' is already in this room.'; DW.bad = true; dwPaint(); return; }
   if(DW.others[n]){ DW.msg = 'Table '+n+' is in '+DW.others[n]+'. Each number is used once in the restaurant.'; DW.bad = true; dwPaint(); return; }
-  t.n = n; DW.sel = n; DW.msg = ''; DW.bad = false; dwPaint();
+  DW.what = 'the number of table '+t.n; t.n = n; DW.sel = n; DW.msg = ''; DW.bad = false; dwPaint();
 }
 function dwSeats(d){
   const t = dwSelected(); if(!t) return;
   const seats = Math.max(1, Math.min(20, t.seats + d));
   if(!dwFits(Object.assign({}, t, { seats }), t.x, t.y, t)){ DW.msg = 'No room for '+seats+' seats here: drag the table to a bigger space first.'; DW.bad = true; dwPaint(); return; }
-  t.seats = seats; if(seats <= 4) t.turned = false; DW.msg = ''; DW.bad = false; dwPaint();
+  t.seats = seats; if(seats <= 4) t.turned = false; DW.what = 'the seats of table '+dwTw(t); DW.msg = ''; DW.bad = false; dwPaint();
 }
-function dwShape(s){ const t = dwSelected(); if(t){ t.shape = s; dwPaint(); } }
+function dwShape(s){ const t = dwSelected(); if(t){ t.shape = s; DW.what = 'the shape of table '+dwTw(t); dwPaint(); } }
 // r47: a long table stands along the room or lies across it (where it is, if there is room)
 function dwTurn(){
   const t = dwSelected(); if(!t) return;
   if(!dwFits(Object.assign({}, t, { turned: !t.turned }), t.x, t.y, t)){ DW.msg = 'No room to turn table '+dwTw(t)+' here: drag it to a bigger space first.'; DW.bad = true; dwPaint(); return; }
-  t.turned = !t.turned; DW.msg = ''; DW.bad = false; dwPaint();
+  t.turned = !t.turned; DW.what = 'turned table '+dwTw(t); DW.msg = ''; DW.bad = false; dwPaint();
 }
-function dwRemove(){ DW.tables = DW.tables.filter(x => x.n !== DW.sel); DW.sel = null; DW.msg = ''; dwPaint(); }
+function dwRemove(){ const t = dwSelected(); DW.tables = DW.tables.filter(x => x.n !== DW.sel); DW.what = 'removed table '+(t ? dwTw(t) : ''); DW.sel = null; DW.msg = t ? 'Table '+dwTw(t)+' removed. Undo brings it back.' : ''; dwPaint(); }
 
 async function dwSave(btn){
   const stuck = DW.tables.filter(t => !dwFits(t, t.x, t.y));
