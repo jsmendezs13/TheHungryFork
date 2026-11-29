@@ -9,7 +9,8 @@
   };
   var ABOUT = 'Havana Social brings the flavors of Cuba, Mexico and the Caribbean to Stone Street, the cobblestoned heart of the '
     + 'Financial District. Ropa vieja, churrasco, tostones and empanadas; tacos, fajitas and burritos; mojitos, margaritas and frozen '
-    + 'cocktails. Happy hour every day from 2 to 7 PM, live mariachi on Wednesdays and a free salsa and bachata class every Friday. '
+    + 'cocktails. Happy hour every day from 2 PM (until 7 PM Sunday to Wednesday, 6 PM Thursday to Saturday), brunch on Saturdays and '
+    + 'Sundays, live mariachi on Wednesdays and a free salsa and bachata class every Friday. '
     + 'There’s no party like a Latin party.';
   function set(sel, fn) { var el = document.querySelector(sel); if (el) fn(el); }
 
@@ -33,6 +34,12 @@
     el.onerror = function () { el.onerror = null; el.src = '/' + S.plate; };    // the lighter copy failed: the file itself
     el.src = window.hfImgSrc ? hfImgSrc(S.plate, 420) : '/' + S.plate;
   });
+  // r72 (27 Nov 2026, the check of both websites): the Privacy Policy and the Terms are Seb's Analytics' (Fork's Rating),
+  // who runs this website for Havana Social. The words swapped from The Hungry Fork's said "Havana Social is operated by
+  // Seb's Analytics LLC" and "This policy covers thehungryfork.fun".
+  document.querySelectorAll('[data-svc]').forEach(function (el) { el.textContent = 'Havana Social’s website'; });
+  var domain = /havana/.test(location.hostname) ? location.hostname : (S.domain || 'havana-social.vercel.app');
+  document.querySelectorAll('[data-domain]').forEach(function (el) { el.textContent = domain; });
   // The home page's "Open location in…" (also on the menu page)
   document.querySelectorAll('a[href*="google.com/maps"]').forEach(function (a) { a.href = MAPS.google; });
   document.querySelectorAll('a[href*="maps.apple.com"]').forEach(function (a) { a.href = MAPS.apple; });

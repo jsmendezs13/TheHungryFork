@@ -18,6 +18,7 @@
 //                                                       search.google.com/local/writereview?placeid=…
 // Before migration 36 there are no columns: Settings says so, and the home page shows no button.
 import { sb, LEVEL } from './roles.js';
+import { handleOf } from './sites.js';          // r72: the examples use the restaurant's own name
 
 export const SOCIAL_KINDS = ['instagram', 'tiktok', 'facebook', 'google'];
 const COLUMN = { instagram: 'social_instagram', tiktok: 'social_tiktok', facebook: 'social_facebook', google: 'social_google' };
@@ -32,7 +33,8 @@ function asUrl(raw) {
 const host = (u) => u.hostname.toLowerCase().replace(/^(www\.|m\.|mobile\.)/, '');
 
 // One link, tidied: { value } (null = take it off), or { error } in plain words.
-export function cleanSocial(kind, raw) {
+export function cleanSocial(kind, raw, rid) {
+  const me = handleOf(rid);
   if (raw === null || raw === undefined) return { value: null };
   if (typeof raw !== 'string') return { error: `The ${NAME[kind]} link has to be text.` };
   const t = raw.trim();
@@ -45,19 +47,19 @@ export function cleanSocial(kind, raw) {
     if (/^@?[A-Za-z0-9._]+$/.test(t)) name = t.replace(/^@/, '');
     else {
       const u = asUrl(t);
-      if (!u || host(u) !== site) return { error: `That isn't an ${NAME[kind]} link. Paste the address of your ${NAME[kind]} page, or just your name there (like @thehungryfork).` };
+      if (!u || host(u) !== site) return { error: `That isn't an ${NAME[kind]} link. Paste the address of your ${NAME[kind]} page, or just your name there (like @${me}).` };
       const first = decodeURIComponent(u.pathname.split('/').filter(Boolean)[0] || '');
       name = kind === 'tiktok' ? (first.startsWith('@') ? first.slice(1) : null) : first;
       if (kind === 'instagram' && ['p', 'reel', 'reels', 'explore', 'stories', 'accounts'].includes(name)) name = null;
     }
     const ok = kind === 'instagram' ? /^[A-Za-z0-9._]{1,30}$/ : /^[A-Za-z0-9._]{2,24}$/;
-    if (!name || !ok.test(name)) return { error: `That ${NAME[kind]} name doesn't look right. Paste the address of your ${NAME[kind]} page (like ${kind === 'instagram' ? 'instagram.com/thehungryfork' : 'tiktok.com/@thehungryfork'}).` };
+    if (!name || !ok.test(name)) return { error: `That ${NAME[kind]} name doesn't look right. Paste the address of your ${NAME[kind]} page (like ${kind === 'instagram' ? 'instagram.com/' + me : 'tiktok.com/@' + me}).` };
     return { value: kind === 'instagram' ? `https://www.instagram.com/${name}/` : `https://www.tiktok.com/@${name}` };
   }
 
   const u = asUrl(t);
   if (kind === 'facebook') {
-    if (!u || !['facebook.com', 'fb.com'].includes(host(u))) return { error: 'That isn\'t a Facebook link. Paste the address of your Facebook page (like facebook.com/thehungryfork).' };
+    if (!u || !['facebook.com', 'fb.com'].includes(host(u))) return { error: `That isn't a Facebook link. Paste the address of your Facebook page (like facebook.com/${me}).` };
     const parts = u.pathname.split('/').filter(Boolean);
     if (parts[0] === 'profile.php') {
       const id = u.searchParams.get('id');
@@ -146,7 +148,7 @@ export async function saveSocial(req, res, body, tasterId, { gate, tellChange, t
   const patch = {};
   for (const k of SOCIAL_KINDS) {
     if (!(k in input)) continue;
-    const c = cleanSocial(k, input[k]);
+    const c = cleanSocial(k, input[k], who.rid);
     if (c.error) return res.status(400).json({ error: c.error, kind: k });
     patch[COLUMN[k]] = c.value;
   }

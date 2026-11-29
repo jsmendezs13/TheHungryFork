@@ -25,6 +25,7 @@
 
 import crypto from 'node:crypto';
 import { sb } from './roles.js';
+import { siteUrlOf } from './sites.js';          // r72: the restaurant's own address, never another's
 
 const RESEND_URL = 'https://api.resend.com/emails';
 const SEND_TIMEOUT_MS = 6000;
@@ -106,12 +107,12 @@ export async function saveLink(reservationId, hash, purpose) {
 // which is why a link also stops working, 90 days after the table, when the
 // table's conversation is deleted.)
 export function cancelUrl(settings, token) {
-  const site = (settings && settings.site_url) || 'https://thehungryfork.fun';
+  const site = siteUrlOf(settings);
   return `${site}/reservations#cancel=${token}`;
 }
 // The same table with its conversation open: "Write to the restaurant".
 export function talkUrl(settings, token) {
-  const site = (settings && settings.site_url) || 'https://thehungryfork.fun';
+  const site = siteUrlOf(settings);
   return `${site}/reservations#talk=${token}`;
 }
 
@@ -596,6 +597,6 @@ export function emailCodeEmail({ restaurant, code, guestName, siteHost }) {
 }
 
 export function hostOf(settings) {
-  try { return new URL((settings && settings.site_url) || 'https://thehungryfork.fun').host; }
-  catch { return 'thehungryfork.fun'; }
+  try { return new URL(siteUrlOf(settings)).host; }
+  catch { return new URL(siteUrlOf(null, settings && settings.restaurant_id)).host; }
 }

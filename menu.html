@@ -407,6 +407,26 @@
   #warp-room { animation:pageIn .55s ease; }
   @keyframes pageIn { from{opacity:0; transform:scale(1.1);} to{opacity:1; transform:scale(1);} }
 
+  /* ── r72 (26 Nov 2026, his pick "1 · Tabs"): the three menus, Menu · Brunch · Happy Hour, under the top bar ── */
+  .menu-tabs { position:relative; z-index:20; padding:12px 16px 4px; background:#150D09; }
+  .menu-tabs[hidden] { display:none; }
+  .mt-in { display:flex; gap:6px; max-width:560px; margin:0 auto; padding:4px; border-radius:999px; background:rgba(252,249,244,.1); }
+  .mt-tab { flex:1 1 0; min-width:0; position:relative; border:0; border-radius:999px; padding:.66rem .3rem .6rem; background:none; color:rgba(252,249,244,.86); cursor:pointer;
+    font-family:var(--sans); font-size:.7rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; white-space:nowrap; -webkit-tap-highlight-color:transparent; transition:background .2s ease, color .2s ease; }
+  .mt-tab[hidden] { display:none; }
+  .mt-tab.on { background:var(--star-on); color:#2B211A; }
+  .mt-tab:focus-visible { outline:3px solid var(--star-on); outline-offset:2px; }
+  .mt-dot { position:absolute; top:6px; right:9px; width:8px; height:8px; border-radius:50%; background:#FF4D7A; box-shadow:0 0 0 3px rgba(255,77,122,.25); }
+  .mt-dot[hidden] { display:none; }
+  .mt-when { max-width:560px; margin:.55rem auto 0; text-align:center; font-size:.84rem; line-height:1.35; color:rgba(252,249,244,.8); }
+  .mt-when:empty { display:none; }
+  .mt-when b { display:block; color:#FF8FA8; font-weight:600; }
+  #rows-room .rw-row.tall { --rw-ph:190px; --rw-h:290px; }
+  #grid-room .gd-sec.tall { --gd-ph:200px; }
+  @media (min-width:700px){ #grid-room .gd-sec.tall { --gd-ph:230px; } .mt-tab { font-size:.76rem; } }
+  @media (min-width:760px){ #rows-room .rw-row.tall { --rw-ph:232px; --rw-h:344px; } }
+  @media (min-width:1100px){ #rows-room .rw-row.tall { --rw-ph:250px; --rw-h:366px; } }
+
   /* ── THE MENU'S DESIGN "GRID" (23 Nov 2026): the Chef's Pick on top (the same card as Rows), then each part of the
      menu as a title that opens (its dishes slide down in two columns, more on a computer) and closes again. ── */
   #grid-room { position:relative; overflow:visible; overflow-x:clip; background:radial-gradient(130% 90% at 50% 0%, #33241C 0%, #20150F 55%, #150D09 100%); padding:.2rem 0 2.2rem; min-height:60vh; animation:rwIn .45s ease; --gd-ph:112px; }
@@ -1192,6 +1212,15 @@
   <div class="menu-topbar-title">The Menu</div>
   <span class="menu-topbar-spacer" style="width:58px;"></span>
 </div>
+<!-- r72 (26 Nov 2026): the three menus — Menu · Brunch · Happy Hour; a pink dot on the one served now -->
+<nav class="menu-tabs" id="menu-tabs" aria-label="Menus" hidden>
+  <div class="mt-in" role="tablist">
+    <button type="button" class="mt-tab on" role="tab" data-ring="main" data-name="Menu" aria-selected="true" onclick="menuTab('main')">Menu<span class="mt-dot" aria-hidden="true" hidden></span></button>
+    <button type="button" class="mt-tab" role="tab" data-ring="brunch" data-name="Brunch" aria-selected="false" tabindex="-1" onclick="menuTab('brunch')">Brunch<span class="mt-dot" aria-hidden="true" hidden></span></button>
+    <button type="button" class="mt-tab" role="tab" data-ring="happy-hour" data-name="Happy Hour" aria-selected="false" tabindex="-1" onclick="menuTab('happy-hour')">Happy Hour<span class="mt-dot" aria-hidden="true" hidden></span></button>
+  </div>
+  <div class="mt-when" id="menu-tabs-when" aria-live="polite"></div>
+</nav>
 
 <!-- 3D WARP MENU -->
 <div id="warp-room">
@@ -1459,19 +1488,26 @@ const CATEGORIES=[{key:'starters',label:'Appetizers'},{key:'entree',label:'Entr�
 // 23 Nov 2026 (Sebastian, 02:52: "take the drink menu off from the food menu … there is no way to return back in the same
 // line"): the food's carousel and its bar of names have no Drinks door; the drinks open from the home page's Drinks button
 // (?ring=drinks), a link (?cat=drinks), or a dish's pairing, and "Back to the menu" brings the food back.
-const MENU_BASE=['chefs-pick','starters','entree','salads','sides','desserts'];
+// r72 (26 Nov 2026, Sebastian: his printed menu): Hamburguesas y Sandwiches and Tacos y Más after the entrées — only on a
+// menu that has them (The Hungry Fork has none).
+const MENU_BASE=['chefs-pick','starters','entree','sandwiches','tacos','salads','sides','desserts'];
+const MENU_IF_ANY=['sandwiches','tacos'];
 const TOP_KEYS={'top-starters':'starters','top-entree':'entree','top-salads':'salads','top-drinks':'drinks'};
 const MAIN_TOPS=['top-starters','top-entree','top-salads'];
-const DRINK_CAVES={'wines':['wine'],'cocktails':['cocktail'],'frozen':['frozen'],'beers':['beer'],'spirits':['gin','whiskey','tequila','vodka','rum','spirit'],'shots':['shot'],'party':['party']};   // r40: Shots; r61 (24 Nov, Sebastian: "separar los frozen de los cócteles … las torres, la cubeta y la pitcher … party drinks")
-const DRINK_KIND_ORDER=['wine','cocktail','frozen','beer','gin','whiskey','tequila','vodka','rum','spirit','shot','party'];
-const KIND_LABEL={wine:'Wine',cocktail:'Cocktail',frozen:'Frozen',beer:'Beer',gin:'Gin',whiskey:'Whiskey',tequila:'Tequila',vodka:'Vodka',rum:'Rum',spirit:'Spirit',shot:'Shot',party:'Party Drink'};
+const DRINK_CAVES={'wines':['wine'],'cocktails':['cocktail'],'classics':['classic'],'frozen':['frozen'],'beers':['beer'],'spirits':['gin','whiskey','tequila','vodka','rum','spirit'],'shots':['shot'],'party':['party']};   // r40: Shots; r61 (24 Nov, Sebastian: "separar los frozen de los cócteles … las torres, la cubeta y la pitcher … party drinks")
+const DRINK_KIND_ORDER=['wine','cocktail','classic','frozen','beer','gin','whiskey','tequila','vodka','rum','spirit','shot','party'];
+const KIND_LABEL={wine:'Wine',cocktail:'Cocktail',classic:'Classic',frozen:'Frozen',beer:'Beer',gin:'Gin',whiskey:'Whiskey',tequila:'Tequila',vodka:'Vodka',rum:'Rum',spirit:'Spirit',shot:'Shot',party:'Party Drink'};
 let RING='main';
 let CATEGORY_ORDER=MENU_BASE.concat(MAIN_TOPS);
 const WARP_META={'chefs-pick':{label:"Chef's Pick",emoji:'\u{1F468}\u200D\u{1F373}'},'starters':{label:'Appetizers',emoji:'\u{1F357}'},'entree':{label:'Entr\u00e9es',emoji:'\u{1F969}'},'salads':{label:'Salads',emoji:'\u{1F957}'},'sides':{label:'Sides',emoji:'\u{1F35F}'},'drinks':{label:'Drinks',emoji:'\u{1F964}'},
   'desserts':{label:'Desserts',emoji:'\u{1F370}'},'bartenders-pick':{label:"Bartender's Pick",emoji:'\u{1F378}'},'wines':{label:'Wines',emoji:'\u{1F377}'},
   'happy-hour':{label:'Happy Hour',emoji:'\u{1F37B}'},'cocktails':{label:'Cocktails',emoji:'\u{1F379}'},'beers':{label:'Beers',emoji:'\u{1F37A}'},'spirits':{label:'Spirits',emoji:'\u{1F943}'},'shots':{label:'Shots',emoji:'\u{1F943}'},'drinks-other':{label:'More Drinks',emoji:'\u{1F964}'},'frozen':{label:'Frozen Drinks',emoji:'\u{1F9CA}'},'party':{label:'Party Drinks',emoji:'\u{1F37E}'},
   'top-starters':{label:'Top Rated Appetizers',short:'Appetizers',emoji:'\u{1F357}',top:true},'top-entree':{label:'Top Rated Entr\u00e9es',short:'Entr\u00e9es',emoji:'\u{1F969}',top:true},
-  'top-salads':{label:'Top Rated Salads',short:'Salads',emoji:'\u{1F957}',top:true},'top-drinks':{label:'Top Rated Drinks',short:'Drinks',emoji:'\u{1F964}',top:true}};
+  'top-salads':{label:'Top Rated Salads',short:'Salads',emoji:'\u{1F957}',top:true},'top-drinks':{label:'Top Rated Drinks',short:'Drinks',emoji:'\u{1F964}',top:true},
+  // r72: the new parts, and the parts of the Brunch and the Happy Hour
+  'sandwiches':{label:'Burgers & Sandwiches',emoji:'\u{1F354}'},'tacos':{label:'Tacos & More',emoji:'\u{1F32E}'},'classics':{label:'Classic Cocktails',emoji:'\u{1F378}'},
+  'brunch':{label:'Brunch',emoji:'\u{1F373}'},'brunch-drinks':{label:'Brunch Drinks',emoji:'\u{1F942}'},
+  'hh-food':{label:'Food',emoji:'\u{1F32E}'},'hh-drinks':{label:'Drinks',emoji:'\u{1F37B}'}};
 // Havana (19 Nov): a restaurant's own names for the parts of its menu (site.js), e.g. "Aperitivos" for the appetizers.
 (function(){const L=window.HF_SITE&&HF_SITE.labels;if(!L)return;
   Object.keys(L).forEach(k=>{if(WARP_META[k])WARP_META[k].label=L[k];const c=CATEGORIES.find(x=>x.key===k);if(c)c.label=L[k];
@@ -1484,21 +1520,93 @@ function topCounts(){
 }
 function menuOrder(){
   if(RING==='drinks')return drinksRing();
-  const c=topCounts();return caveOrderApply(MENU_BASE.concat(MAIN_TOPS.filter(k=>c[TOP_KEYS[k]]>0)),'main');
+  if(SERVED[RING])return servedRing(RING);                                                  // r72: the Brunch, the Happy Hour
+  const c=topCounts();
+  return caveOrderApply(MENU_BASE.filter(k=>!MENU_IF_ANY.includes(k)||caveListFor(k).length).concat(MAIN_TOPS.filter(k=>c[TOP_KEYS[k]]>0)),'main');
 }
+// ── r72 (26 Nov 2026, Sebastian: "there are three different menus, they are, Menu, Brunch Menu and Happy Hour Menu …
+// all of them have different prices and dishes"; his pick "1 · Tabs"): three tabs under the top bar, Menu · Brunch ·
+// Happy Hour. Each dish is on one menu (dishes.menu, migration 49): 'main' (and in the Happy Hour too, at its Happy Hour
+// price, when it has one), 'brunch' (only on the Brunch) or 'happy-hour' (only in the Happy Hour). The Brunch shows its
+// dishes, the Aperitivos (on his printed brunch menu too) and its drinks (Bottomless); the Happy Hour its food and its
+// drinks at the Happy Hour price. The drinks stay behind the home page's Drinks button. A tab shows when its menu has
+// something; a pink dot on the one being served now (Manager → Menu → Brunch and Happy Hour), and the menu opens there.
+const SERVED={'brunch':['brunch','starters','brunch-drinks'],'happy-hour':['hh-food','hh-drinks']};
+function onMenu(d){return !d.menu||d.menu==='main';}
+function inHH(d){return d.menu==='happy-hour'||(onMenu(d)&&d.hhPrice!=null);}
+function hhKey(k){return k==='happy-hour'||k==='hh-food'||k==='hh-drinks';}
+function servedHas(m){return !!SERVED[m]&&SERVED[m].some(k=>k!=='starters'&&caveListFor(k).length>0);}
+function servedRing(m){return SERVED[m].filter(k=>caveListFor(k).length>0);}
+// A tab shows once the restaurant has that menu of its own: the Brunch's dishes; for the Happy Hour, food in it, a dish only in
+// it, or its days and hours. (A restaurant with only r58's Happy Hour drink prices keeps its drinks' Happy Hour, no tabs.)
+function tabHas(m){
+  if(m!=='happy-hour')return servedHas(m);
+  const h=typeof HF_HOURS!=='undefined'&&HF_HOURS.menuHours&&HF_HOURS.menuHours['happy-hour'];
+  return servedHas(m)&&(!!h||DISHES.some(d=>d.menu==='happy-hour'||(d.category!=='drinks'&&inHH(d))));
+}
+function tabsOn(){return tabHas('brunch')||tabHas('happy-hour');}
+function menusNow(){try{return typeof hfMenusNow==='function'?hfMenusNow().filter(m=>tabHas(m)):[];}catch(e){return [];}}
+function brunchWhen(){return typeof HF_HOURS!=='undefined'&&typeof HF_HOURS.brunch==='string'?HF_HOURS.brunch:'';}
+// "19:00" → "7 PM", "18:30" → "6:30 PM"
+function clockWords(t){const h=+String(t).slice(0,2),m=String(t).slice(3,5);return (h%12||12)+(m==='00'?'':':'+m)+(h<12||h===24?' AM':' PM');}
+// Until when the menu served now is served today ("" when it is not)
+function servedUntil(m){
+  const rows=(typeof HF_HOURS!=='undefined'&&HF_HOURS.menuHours&&HF_HOURS.menuHours[m])||[];
+  if(!rows.length)return '';
+  let day,hm;
+  try{const p=new Intl.DateTimeFormat('en-US',{timeZone:HF_HOURS.tz||'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+    const g=t=>(p.find(q=>q.type===t)||{}).value||'';day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(g('weekday'));hm=g('hour').replace(/^24/,'00')+':'+g('minute');}catch(e){return '';}
+  const r=rows.find(r=>r.days.includes(day)&&hm>=r.from&&hm<r.to);
+  return r?(r.to==='24:00'?'midnight':clockWords(r.to)):'';
+}
+function tabsPaint(){
+  const nav=document.getElementById('menu-tabs');if(!nav)return;
+  const on=tabsOn()&&RING!=='drinks';
+  nav.hidden=!on;
+  if(!on)return;
+  const now=menusNow();
+  nav.querySelectorAll('.mt-tab').forEach(b=>{
+    const r=b.dataset.ring,has=r==='main'||tabHas(r),sel=r===(SERVED[RING]?RING:'main'),live=now.includes(r);
+    b.hidden=!has;b.classList.toggle('on',sel);b.setAttribute('aria-selected',sel?'true':'false');b.tabIndex=sel?0:-1;
+    const dot=b.querySelector('.mt-dot');if(dot)dot.hidden=!live;
+    b.setAttribute('aria-label',b.dataset.name+(live?', served now':''));
+  });
+  const w=document.getElementById('menu-tabs-when');if(!w)return;
+  const m=SERVED[RING]?RING:null,note=m==='brunch'?brunchWhen():m==='happy-hour'?hhWhen():'',until=m&&now.includes(m)?servedUntil(m):'';
+  w.innerHTML=m?((now.includes(m)?`<b>Now${until?', until '+hfEsc(until):''}</b>`:'')+(note?`<span>${hfEsc(note)}</span>`:'')):'';
+}
+function menuTab(ring){
+  const want=SERVED[ring]&&tabHas(ring)?ring:'main';
+  if(want===(SERVED[RING]?RING:'main'))return;
+  PAIR_FROM=null;
+  ringSet(want);
+  ringAnim(want==='main'?'warp-ring-out':'warp-ring-in');
+  const t=document.getElementById('menu-tabs');if(t&&t.getBoundingClientRect().top<0)window.scrollTo({top:0});
+}
+setInterval(()=>{if(MENU_BUILT)tabsPaint();},60000);      // the dot moves when the Happy Hour starts or ends
 // r40 (Sebastian, 19 Oct 23:57 and 20 Oct 01:02): what comes first, as the manager chose (Manager → Menu); the caves
 // he has not placed (a new one) follow in the menu's own order. A cave he took off the menu is not a door (its dishes
 // stay: a link to one still opens it); never all of them.
+const CAVE_AFTER={'sandwiches':'entree','tacos':'sandwiches','classics':'cocktails'};
 function caveOrderApply(keys,side){
   const co=(typeof HF_HOURS!=='undefined'&&HF_HOURS.caveOrder)||{};
   const o=co[side]||[],hid=co.hidden||[];
   const saved=o.filter((k,i)=>keys.includes(k)&&o.indexOf(k)===i);
-  const all=saved.concat(keys.filter(k=>!saved.includes(k)));
+  const all=saved.slice();
+  keys.forEach(k=>{
+    if(all.includes(k))return;
+    // r72: a new part the manager has not placed yet goes after the one it follows on the printed menu
+    let a=CAVE_AFTER[k],at=-1;
+    while(a&&at<0){at=all.indexOf(a);a=CAVE_AFTER[a];}
+    if(saved.length&&at>=0)all.splice(at+1,0,k);else all.push(k);
+  });
   const shown=all.filter(k=>!hid.includes(k));
   return shown.length?shown:all;
 }
 // r39: the drinks' carousel — only the caves that have drinks; Top Rated Drinks when the manager shows it.
-function drinksAll(){return DISHES.filter(d=>d.category==='drinks');}
+function drinksAll(){return DISHES.filter(d=>d.category==='drinks'&&onMenu(d));}       // r72: the drinks of the Menu
+// r72: the Happy Hour's drinks: the Menu's with a Happy Hour price and the ones only in the Happy Hour, the drinks' own order
+function hhDrinks(){return DISHES.map((d,i)=>({d,i})).filter(x=>x.d.category==='drinks'&&inHH(x.d)).sort((a,b)=>hhKindRank(a.d)-hhKindRank(b.d)||a.i-b.i).map(x=>x.d);}
 function drinkCaveOf(d){
   if(!d||d.category!=='drinks')return null;
   return Object.keys(DRINK_CAVES).find(k=>DRINK_CAVES[k].includes(d.kind))||'drinks-other';
@@ -1506,7 +1614,7 @@ function drinkCaveOf(d){
 function drinksRing(){
   const all=drinksAll(),r=[];
   if(all.some(d=>d.barPick))r.push('bartenders-pick');
-  if(all.some(d=>d.hhPrice!=null))r.push('happy-hour');                                  // r58: the Happy Hour
+  if(hhDrinks().length)r.push('happy-hour');                                             // r58: the Happy Hour
   Object.keys(DRINK_CAVES).forEach(k=>{if(all.some(d=>DRINK_CAVES[k].includes(d.kind)))r.push(k);});
   if(all.some(d=>!DRINK_KIND_ORDER.includes(d.kind)))r.push('drinks-other');
   if(r.length&&topCounts().drinks>0)r.push('top-drinks');
@@ -1530,7 +1638,7 @@ async function loadTopRanks(){
 }
 function topRatedDishes(kind){
   const n=topCounts()[kind]||0;
-  return DISHES.map((d,i)=>({d,i,r:TOP_RANKS[d.dbId]})).filter(x=>x.d.category===kind&&x.r&&x.r.count>0)
+  return DISHES.map((d,i)=>({d,i,r:TOP_RANKS[d.dbId]})).filter(x=>x.d.category===kind&&onMenu(x.d)&&x.r&&x.r.count>0)
     .sort((a,b)=>b.r.avg-a.r.avg||b.r.count-a.r.count||a.i-b.i).slice(0,n).map(x=>x.d);
 }
 // The manager changed the caves (the fresh hours arrived after the menu was drawn): draw them again, staying
@@ -1538,6 +1646,7 @@ function topRatedDishes(kind){
 let MENU_BUILT=false;
 function menuApplyTop(){
   const next=menuOrder();
+  tabsPaint();                                             // r72: the dot and the hours of the Brunch and the Happy Hour
   if(next.join()===CATEGORY_ORDER.join()){portalPaint();if(menuDesign()!==DESIGN_NOW)designApply();return;}
   const key=CATEGORY_ORDER[warpIdx];
   CATEGORY_ORDER=next;
@@ -1711,15 +1820,17 @@ const STAR_GLYPH='<svg class="star-glyph" viewBox="0 0 100 100"><path fill="curr
 // ── CAVE INTERIOR (enter a category) ──
 let caveDishes=[],caveDishIdx=0,caveViewIdx=0,caveRatings={};
 function caveListFor(key){
-  if(key==='chefs-pick')return chefsPickDishes();
+  if(key==='chefs-pick')return chefsPickDishes().filter(onMenu);
   if(topKind(key))return topRatedDishes(topKind(key));     // r36
   if(key==='bartenders-pick')return drinksAll().filter(d=>d.barPick);                    // r39
-  if(key==='happy-hour')return drinksAll().map((d,i)=>({d,i})).filter(x=>x.d.hhPrice!=null)   // r58: the drinks with a Happy Hour price
-    .sort((a,b)=>hhKindRank(a.d)-hhKindRank(b.d)||a.i-b.i).map(x=>x.d);
+  if(key==='happy-hour'||key==='hh-drinks')return hhDrinks();                             // r58: the drinks with a Happy Hour price; r72: and the Happy Hour's own
+  if(key==='hh-food')return DISHES.filter(d=>d.category!=='drinks'&&inHH(d));             // r72: the Happy Hour's food
+  if(key==='brunch')return DISHES.filter(d=>d.category!=='drinks'&&(d.menu==='brunch'||(d.category==='brunch'&&onMenu(d))));
+  if(key==='brunch-drinks')return DISHES.filter(d=>d.category==='drinks'&&d.menu==='brunch');
   if(DRINK_CAVES[key])return drinksAll().map((d,i)=>({d,i})).filter(x=>DRINK_CAVES[key].includes(x.d.kind))
     .sort((a,b)=>DRINK_KIND_ORDER.indexOf(a.d.kind)-DRINK_KIND_ORDER.indexOf(b.d.kind)||a.i-b.i).map(x=>x.d);
   if(key==='drinks-other')return drinksAll().filter(d=>!DRINK_KIND_ORDER.includes(d.kind));
-  return DISHES.filter(d=>d.category===key);
+  return DISHES.filter(d=>d.category===key&&onMenu(d));
 }
 // r58 (23 Nov 2026, Sebastian 16:25: "set 'happy hour' and it opens the menu for happy hour, it's different from the
 // regular drink menu because prices are different and there is only part of the drinks"): the drinks the manager gave a
@@ -1733,7 +1844,7 @@ function hhMoney(n){return '$'+(Number.isInteger(n)?n:n.toFixed(2));}
 // The price of a drink where it is shown: in the Happy Hour, its Happy Hour price with the regular one after it (small);
 // anywhere else, the regular price (dishPriceText).
 function dishPriceHTML(d,key){
-  if(key==='happy-hour'&&d&&d.hhPrice!=null){
+  if(hhKey(key)&&d&&d.hhPrice!=null&&onMenu(d)){                 // r72: the Happy Hour's tab too (a dish only in the Happy Hour has one price)
     const reg=dishPriceText(d);
     return `<span class="hh-now">${hhMoney(d.hhPrice)}</span>${reg?` <span class="hh-was">regular ${hfEsc(reg)}</span>`:''}`;
   }
@@ -1788,6 +1899,7 @@ function menuCameBack(){
     const at=JSON.parse(sessionStorage.getItem('hf_menu_at')||'null');
     if(!at||Date.now()-at.at>=2*3600*1000)return null;
     if(at.ring==='drinks')return hasDrinkRing()&&drinksRing().includes(at.key)?at:null;    // r39
+    if(SERVED[at.ring])return servedHas(at.ring)&&servedRing(at.ring).includes(at.key)?at:null;   // r72: the Brunch, the Happy Hour
     return CATEGORY_ORDER.includes(at.key)?at:null;
   }catch(e){return null;}
 }
@@ -1836,12 +1948,18 @@ function dishPriceText(d){
 }
 // r58: the price line of the dish page. In the Happy Hour: "Happy Hour" over its Happy Hour price (the regular price
 // after it, small) and when the Happy Hour is; elsewhere a drink in the Happy Hour says so under its regular price.
+// r72: a dish only in the Happy Hour says so over its price; a Brunch dish says "Brunch" and when it is.
 function caveHHPrice(d){
-  const hh=CAVE_KEY==='happy-hour'&&d.hhPrice!=null,reg=dishPriceText(d),when=hhWhen();
-  if(hh)return `<div class="cave-hh-tag">Happy Hour</div><div class="cave-dish-price cave-hh-price">${dishPriceHTML(d,'happy-hour')}</div>`
+  const reg=dishPriceText(d),when=hhWhen();
+  const hh=hhKey(CAVE_KEY)&&inHH(d);
+  if(hh)return `<div class="cave-hh-tag">Happy Hour</div><div class="cave-dish-price cave-hh-price">${onMenu(d)?dishPriceHTML(d,'happy-hour'):`<span class="hh-now">${hfEsc(reg)}</span>`}</div>`
     +(when?`<div class="cave-hh-when">${hfEsc(when)}</div>`:'');
+  if(d.menu==='brunch'||CAVE_KEY==='brunch'||CAVE_KEY==='brunch-drinks'){
+    const bw=brunchWhen();
+    return `<div class="cave-hh-tag">Brunch</div>`+(reg?`<div class="cave-dish-price">${reg}</div>`:'')+(bw?`<div class="cave-hh-when">${hfEsc(bw)}</div>`:'');
+  }
   return (reg?`<div class="cave-dish-price">${reg}</div>`:'')
-    +(d.hhPrice!=null&&drinksRing().includes('happy-hour')?`<div class="cave-hh-line">Happy Hour ${hhMoney(d.hhPrice)}${when?' &middot; '+hfEsc(when):''}</div>`:'');
+    +(d.hhPrice!=null&&onMenu(d)&&servedHas('happy-hour')?`<div class="cave-hh-line">Happy Hour ${hhMoney(d.hhPrice)}${when?' &middot; '+hfEsc(when):''}</div>`:'');
 }
 function caveGradeBlock(){
   const g=typeof hfGrade==='function'?hfGrade():null;
@@ -1995,7 +2113,7 @@ function pairBack(){
 // The menu's carousel has one Drinks cave; it opens a carousel of the drinks' caves. Its caves fill the warp room
 // and the cave's bar of names; "Back to the menu" (or the arrow at the top) goes back to the menu's carousel.
 function ringSet(ring,key){
-  RING=ring==='drinks'&&hasDrinkRing()?'drinks':'main';
+  RING=ring==='drinks'&&hasDrinkRing()?'drinks':SERVED[ring]&&servedHas(ring)?ring:'main';      // r72: the Brunch, the Happy Hour
   CATEGORY_ORDER=menuOrder();
   let i=key?CATEGORY_ORDER.indexOf(key):0;
   if(i<0)i=0;
@@ -2013,6 +2131,8 @@ function ringChrome(){
   const bar=document.getElementById('warp-ring-bar');if(bar)bar.hidden=!drinks;
   const t=document.querySelector('.menu-topbar-title');if(t)t.textContent=drinks?'Drinks':'The Menu';
   const ct=document.querySelector('#cave .cave-title');if(ct)ct.textContent=drinks?'Drinks':'The Menu';
+  document.body.classList.toggle('ring-brunch',RING==='brunch');document.body.classList.toggle('ring-hh',RING==='happy-hour');
+  tabsPaint();                                             // r72
 }
 function ringAnim(cls){
   const st=document.getElementById('warp-stage');
@@ -2092,7 +2212,12 @@ function caveSetDish(i){if(i===caveDishIdx)return;const dir=i>caveDishIdx?'anim-
 function caveOpenDish(id){
   const d=DISHES.find(x=>x.id===id);
   if(!d)return;
-  if(d.category==='drinks'&&hasDrinkRing()){
+  // r72: a dish only on the Brunch or only in the Happy Hour opens there
+  if(SERVED[d.menu]&&servedHas(d.menu)){
+    const k=servedRing(d.menu).find(k=>caveListFor(k).some(x=>x.id===id));
+    if(k){ringSet(d.menu,k);enterCave(id);return;}
+  }
+  if(d.category==='drinks'&&hasDrinkRing()&&onMenu(d)){
     const k=drinkCaveOf(d);ringSet('drinks',k);
     if(!CATEGORY_ORDER.includes(k))CAVE_FORCE=k;            // r40: its cave is off the menu: the dish opens all the same
     enterCave(id);return;
@@ -2474,7 +2599,7 @@ function rowsBuild(){
     if(RW_PICKS.includes(k)&&!hero){hero=rowsHeroHTML(k,list[0],drinks);return;}
     rows+=rowsRowHTML(k,list);
   });
-  room.classList.toggle('tall',drinks);                       // the drinks' photos are tall
+  room.classList.toggle('tall',drinks);                       // the drinks' photos are tall (r72: and a row of drinks on the other tabs)
   room.innerHTML='<div class="rw-in">'
     +(drinks?'<div class="rw-back-wrap"><button type="button" class="warp-ring-back" onclick="closeDrinksRing()">&#8249; Back to the menu</button></div>':'')
     +'<div class="rw-top"><div class="rw-hint">Swipe the rows &middot; tap a dish to open it</div></div>'
@@ -2498,7 +2623,7 @@ function rowsHeroHTML(k,d,tall){
 function rowsRowHTML(k,list){
   const m=WARP_META[k],many=list.length>1;
   const when=k==='happy-hour'?hhWhen():'';                     // r58: when the Happy Hour is, under its name
-  return `<section class="rw-row" data-key="${k}"><div class="rw-head"><h2>${hfEsc(m.label)}${when?`<small class="rw-hh-when">${hfEsc(when)}</small>`:''}</h2>${many?`<button type="button" class="rw-all" data-all="${k}">See all &rsaquo;</button>`:''}</div>`
+  return `<section class="rw-row${RING!=='drinks'&&list.every(d=>d.category==='drinks')?' tall':''}" data-key="${k}"><div class="rw-head"><h2>${hfEsc(m.label)}${when?`<small class="rw-hh-when">${hfEsc(when)}</small>`:''}</h2>${many?`<button type="button" class="rw-all" data-all="${k}">See all &rsaquo;</button>`:''}</div>`
     +`<div class="rw-car" data-key="${k}" data-idx="0" role="group" aria-label="${hfEsc(m.label)}">`
     +rowsRing(list).map((d,i,all)=>rowsCardHTML(d,i,i>2&&i<all.length-1,k,i>=list.length)).join('')     // the cards that show first load first
     +(many?'<button type="button" class="rw-arr l" data-go="-1" aria-label="Previous dish">&#8249;</button><button type="button" class="rw-arr r" data-go="1" aria-label="Next dish">&#8250;</button>':'')
@@ -2603,10 +2728,10 @@ window.addEventListener('resize',()=>{document.querySelectorAll('#rows-room .rw-
 // first photos; a tap opens it (its dishes slide down in two columns, three or four on a computer), another tap closes
 // it. An open title stays under the top bar while its dishes scroll by. Which ones are open is kept while the page is
 // open (food and drinks apart). A dish opens its dish page, at that dish, with ‹ › through that part.
-const GRID_OPEN={main:new Set(),drinks:new Set()};
+const GRID_OPEN={main:new Set(),drinks:new Set(),brunch:new Set(),'happy-hour':new Set()};
 function gridBuild(){
   const room=document.getElementById('grid-room');if(!room)return;
-  const drinks=RING==='drinks',open=GRID_OPEN[drinks?'drinks':'main'];
+  const drinks=RING==='drinks',open=GRID_OPEN[RING]||GRID_OPEN.main;
   let hero='',secs='';
   CATEGORY_ORDER.forEach(k=>{
     if(!WARP_META[k])return;
@@ -2623,8 +2748,8 @@ function gridBuild(){
   gridTop();
 }
 function gridSecHTML(k,list,drinks,isOpen){
-  const m=WARP_META[k],id='gd-'+k,n=list.length,word=drinks?(n===1?'drink':'drinks'):(n===1?'dish':'dishes');
-  return `<section class="gd-sec${isOpen?' open':''}" data-key="${k}">`
+  const m=WARP_META[k],id='gd-'+k,n=list.length,word=drinks||list.every(d=>d.category==='drinks')?(n===1?'drink':'drinks'):(n===1?'dish':'dishes');
+  return `<section class="gd-sec${isOpen?' open':''}${!drinks&&list.every(d=>d.category==='drinks')?' tall':''}" data-key="${k}">`
     +`<button type="button" class="gd-bar" data-open="${k}" aria-expanded="${isOpen}" aria-controls="${id}">`
     +`<span class="gd-tx"><span class="gd-name">${hfEsc(m.label)}</span><span class="gd-n">${n} ${word}${k==='happy-hour'&&hhWhen()?' &middot; '+hfEsc(hhWhen()):''}</span></span>`
     +`<span class="gd-peek" aria-hidden="true">${list.slice(0,3).map(d=>`<span class="gd-pk">${rowsPic(d,120,true)}</span>`).join('')}</span>`
@@ -2640,7 +2765,7 @@ function gridTop(){const t=document.querySelector('.menu-topbar'),g=document.get
 window.addEventListener('resize',gridTop);
 function gridToggle(k,force){
   const sec=document.querySelector(`#grid-room .gd-sec[data-key="${k}"]`);if(!sec)return;
-  const open=force===undefined?!sec.classList.contains('open'):!!force,set=GRID_OPEN[RING==='drinks'?'drinks':'main'];
+  const open=force===undefined?!sec.classList.contains('open'):!!force,set=GRID_OPEN[RING]||GRID_OPEN.main;
   const bar=sec.querySelector('.gd-bar'),y=bar.getBoundingClientRect().top,th=(document.querySelector('.menu-topbar')||{}).offsetHeight||60;
   const back=sec.getBoundingClientRect().top+window.scrollY-th-8;      // where its title sits when not stuck
   sec.classList.toggle('open',open);bar.setAttribute('aria-expanded',String(open));
@@ -2695,7 +2820,7 @@ function cwRender(anim,rot){
   const n=caveDishes.length,sig=RING+'|'+caveDishes.map(d=>d.id).join('|');
   if(spots._sig!==sig){
     spots._sig=sig;anim=false;
-    spots.innerHTML=caveDishes.map((d,i)=>`<button type="button" class="cw-spot${RING==='drinks'?' tall':''}" data-i="${i}" data-id="${hfEsc(d.id)}" aria-label="${hfEsc(d.name)}">`
+    spots.innerHTML=caveDishes.map((d,i)=>`<button type="button" class="cw-spot${d.category==='drinks'?' tall':''}" data-i="${i}" data-id="${hfEsc(d.id)}" aria-label="${hfEsc(d.name)}">`
       +(d.img?`<img src="${hfImgSrc(d.img,160)}" data-orig="${hfEsc(d.img)}" data-emoji="${hfEsc(d.emoji||'\u{1F37D}️')}" alt="" draggable="false" loading="lazy" onerror="rowsImgErr(this)">`:`<span class="rw-emoji">${hfEsc(d.emoji||'\u{1F37D}️')}</span>`)
       +'</button>').join('');
   }
@@ -2755,7 +2880,7 @@ window.addEventListener('resize',()=>{if(caveWheelOn()&&document.getElementById(
 // order), as little caves with their names: spin it, or tap one, and that part opens at its first dish (caveCatTo, as the
 // bar did). Only where the site asks for it (site.js sectionWheel), on the food (RING main), and not with the design
 // Wheel. The dish page keeps its own ways: the photos up and down, the dishes with ‹ › and a swipe.
-function swOn(){return !!(window.HF_SITE&&window.HF_SITE.sectionWheel)&&RING==='main'&&!caveWheelOn()&&CATEGORY_ORDER.length>1;}
+function swOn(){return !!(window.HF_SITE&&window.HF_SITE.sectionWheel)&&RING!=='drinks'&&!caveWheelOn()&&CATEGORY_ORDER.length>1;}
 function swLabel(k){const m=WARP_META[k]||{};return m.top?'Top · '+(m.short||m.label):(m.label||k);}
 function swSync(){
   const cave=document.getElementById('cave'),w=document.getElementById('cave-swheel');if(!cave||!w)return;
@@ -2879,7 +3004,9 @@ async function shareDish(btn){
   url.searchParams.set('dish',currentDishId);
   const shareUrl=url.toString();
   if(navigator.share){
-    try{await navigator.share({title:d.name+' — The Hungry Fork',text:'Check out '+d.name+' at The Hungry Fork!',url:shareUrl});}catch(e){}
+    // r72 (27 Nov): the restaurant's own name (on Havana's website it said "at The Hungry Fork")
+    const where=(window.HF_SITE&&HF_SITE.name)||'The Hungry Fork';
+    try{await navigator.share({title:d.name+' — '+where,text:'Check out '+d.name+' at '+where+'!',url:shareUrl});}catch(e){}
   }else{
     try{await navigator.clipboard.writeText(shareUrl);doneOn(btn,'Link copied ✓');}
     catch(e){showToast('Could not copy link.');}
@@ -3737,6 +3864,7 @@ loadMyLevel();
   warpInit();
   designApply();                              // 23 Nov: the design the manager chose (Manager → Menu → Menu design)
   MENU_BUILT=true;
+  tabsPaint();                                // r72: Menu · Brunch · Happy Hour
   const params=new URLSearchParams(window.location.search);
   // r36: My Tastings, asked for by another page's corner menu
   if(params.get('open')==='tastings'){TASTINGS_ARRIVED=true;openMyTastings();}
@@ -3744,6 +3872,7 @@ loadMyLevel();
   const back=menuCameBack();
   if(back){
     if(back.ring==='drinks')ringSet('drinks',back.key);                       // r39: back in the drinks' carousel
+    else if(SERVED[back.ring])ringSet(back.ring,back.key);                    // r72: back on the Brunch or the Happy Hour
     warpIdx=CATEGORY_ORDER.indexOf(back.key);warpPos=warpIdx;activeFilter=back.key;updateWarpCatName();warpRender();
     if(back.dish&&caveListFor(back.key).some(d=>d.id===back.dish)){
       enterCave(back.dish);CAVE_ARRIVED=!!back.arrived;
@@ -3755,11 +3884,25 @@ loadMyLevel();
   let cat=params.get('cat');
   if(cat==='top-rated')cat=CATEGORY_ORDER.find(k=>topKind(k))||null;      // the old single Top Rated cave
   if(dishId&&DISHES.find(d=>d.id===dishId)){caveOpenDish(dishId);CAVE_ARRIVED=true;return;}
+  // r72: ?menu=brunch or ?menu=happy-hour, a part of one of them (?cat=hh-food…), or ?cat=happy-hour when the Happy Hour
+  // has its tab: that tab. ?menu=main: the Menu, whatever is served now.
+  const asked=params.get('menu');
+  const tab=SERVED[asked]?asked:cat==='happy-hour'||cat==='brunch'?cat:Object.keys(SERVED).find(m=>cat&&cat!=='starters'&&SERVED[m].includes(cat))||null;
+  if(tab&&tabHas(tab)){
+    const k=cat&&SERVED[tab].includes(cat)&&caveListFor(cat).length?cat:null;
+    ringSet(tab,k);
+    if(k&&params.get('enter')==='1'){enterCave();CAVE_ARRIVED=true;}
+    else if(k&&DESIGN_NOW==='rows')rowsShow(k);
+    else if(k&&DESIGN_NOW==='grid')gridShow(k);
+    return;
+  }
   // r39: a drinks' cave (?cat=wines, ?cat=top-drinks…) opens in the drinks' carousel
   if(cat==='happy-hour'&&hasDrinkRing()&&!drinksRing().includes(cat))cat='drinks';     // r58: no drink in the Happy Hour (yet): the drinks
   if(cat&&cat!=='drinks'&&hasDrinkRing()&&drinksRing().includes(cat))ringSet('drinks',cat);
   // r40: ?ring=drinks (the home page's Drinks button): the drinks' carousel, at its first cave
   else if((params.get('ring')==='drinks'||cat==='drinks')&&hasDrinkRing()){ringSet('drinks',drinksRing()[0]);return;}   // 23 Nov: ?cat=drinks too (no Drinks door now)
+  // r72: no part asked for: the menu being served now (the Brunch, the Happy Hour), or the Menu
+  if(!cat&&!asked&&params.get('ring')!=='drinks'){const now=menusNow();if(now.length){ringSet(now[0]);return;}}
   if(cat&&CATEGORY_ORDER.includes(cat)){
     warpIdx=CATEGORY_ORDER.indexOf(cat);warpPos=warpIdx;updateWarpCatName();warpRender();
     // ?enter=1 opens the cave straight away — the home page video uses it.

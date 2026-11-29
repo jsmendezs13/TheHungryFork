@@ -30,6 +30,7 @@
 import { makeLimiter, allow, keyFor, clientIp, normalizeUsPhone } from './auth.js';
 import { sb, tasterIdFromRequest, LEVEL } from './roles.js';
 import { loadBooking, cleanText, cleanEmail, cleanDate } from './booking.js';
+import { siteUrlOf, siteRestaurant } from './sites.js';          // r72
 import { gate, serviceToday } from './staff.js';
 import { emailReady, senderFor, sendEmail, ticketsEmail, hostOf, sendableAddress, mailboxKey } from './email.js';
 import { drawTableQr, tableQrSvg } from './qr.js';
@@ -51,7 +52,7 @@ const staffWrite  = makeLimiter({ requests: 200, window: '10 m', prefix: 'ev:sta
 // The same ceiling as every other email of the site (api/reservations.js): Resend's free plan sends 100 a day.
 const emailDay    = makeLimiter({ requests: 95,  window: '24 h', prefix: 'resv:email:all' });
 
-const siteOf = (settings) => String((settings && settings.site_url) || 'https://thehungryfork.fun').replace(/\/+$/, '');
+const siteOf = (settings) => siteUrlOf(settings);
 export const ticketQrText = (settings, token) => `${siteOf(settings)}/manager#ticket=${token}`;
 const ticketLink = (settings, token) => `${siteOf(settings)}/tickets?t=${token}`;
 const orderLink = (settings, token) => `${siteOf(settings)}/tickets?o=${token}`;
@@ -783,8 +784,7 @@ async function sqDisconnect({ res, who }) {
 
 // ── the manager comes back from Square's page (GET /square-back) ─────────────
 export async function squareBack(req, res, url) {
-  const site = 'https://thehungryfork.fun';
-  const go = (where, settings) => { res.status(302); res.setHeader('Location', `${siteOf(settings) || site}/manager#square=${where}`); res.setHeader('Cache-Control', 'no-store'); res.end(); };
+  const go = (where, settings) => { res.status(302); res.setHeader('Location', `${siteOf(settings || { restaurant_id: st ? st.restaurantId : siteRestaurant(req) })}/manager#square=${where}`); res.setHeader('Cache-Control', 'no-store'); res.end(); };
   const p = url.searchParams;
   const st = sq.readState(p.get('state'));
   if (!st) return go('expired');

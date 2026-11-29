@@ -128,7 +128,7 @@ function share(seq) {
 function cal() {
   var e = TK.d.event, r = TK.d.restaurant;
   var z = function (iso) { return new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); };
-  var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//The Hungry Fork//Tickets//EN', 'BEGIN:VEVENT', 'UID:' + e.key + '-' + Date.now() + '@hungryfork',
+  var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//' + ((window.HF_SITE && HF_SITE.name) || 'The Hungry Fork') + '//Tickets//EN', 'BEGIN:VEVENT', 'UID:' + e.key + '-' + Date.now() + '@' + (location.hostname || 'hungryfork'),
     'DTSTAMP:' + z(new Date().toISOString()), 'DTSTART:' + z(e.startsAt), 'DTEND:' + z(e.endsAt), 'SUMMARY:' + (e.name + ' · ' + r.name).replace(/[,;\n]/g, ' '),
     'LOCATION:' + String(r.address || '').replace(/[,;\n]/g, ' '), 'DESCRIPTION:' + location.href, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'event.ics';

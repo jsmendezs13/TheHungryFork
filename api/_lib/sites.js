@@ -25,3 +25,23 @@ export function siteHost(req) {
   const h = req && req.headers ? String(req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase().replace(/:\d+$/, '') : '';
   return HOSTS[h] ? h : '';
 }
+
+// r72 (27 Nov 2026, the check of both websites): each restaurant's own website, for the links in its emails, QR codes and
+// calendar files when its settings don't have site_url — never The Hungry Fork's for another restaurant.
+const SITE_URLS = { 1: 'https://thehungryfork.fun', 2: 'https://havana-social.vercel.app' };
+export function siteUrlOf(settings, rid) {
+  const saved = settings && settings.site_url ? String(settings.site_url).trim().replace(/\/+$/, '') : '';
+  if (saved) return saved;
+  const id = Number(rid != null ? rid : settings && settings.restaurant_id);
+  return SITE_URLS[id] || SITE_URLS[1];
+}
+// Its name on Instagram and TikTok (the examples in the Manager's messages)
+const HANDLES = { 1: 'thehungryfork', 2: 'havanasocialnyc' };
+export const handleOf = (rid) => HANDLES[Number(rid)] || 'yourrestaurant';
+// The parts of its menu in its own words (the same as /site.js labels): the notifications to its managers
+const LABELS = {
+  2: { starters: 'Aperitivos', entree: 'Platos Fuertes', salads: 'Ensaladas', sides: 'Algo Más', desserts: 'Postres', drinks: 'Bebidas',
+       cocktails: 'Cócteles', frozen: 'Frozen Cócteles', beers: 'Cervezas', 'drinks-other': 'Sin Alcohol', party: 'Party Drinks',
+       sandwiches: 'Hamburguesas y Sandwiches', tacos: 'Tacos y Más', classics: 'Los Clásicos', brunch: 'Brunch' },
+};
+export const partWord = (rid, key, dflt) => (LABELS[Number(rid)] && LABELS[Number(rid)][key]) || dflt;

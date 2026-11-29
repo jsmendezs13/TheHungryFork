@@ -123,13 +123,13 @@ export async function clockCode(req, res, body, tasterId, h) {
   const s = matchShift(shifts, c.tasterId, now);
   const shift = s ? { fromWords: s.fromWords, toWords: s.toWords, position: posName(c, s.positionId) } : null;
   if (open) {
-    return res.status(200).json({ success: true, me: true, powers, open: { id: Number(open.id), inAt: open.in_at, inWords: wordsAt(open.in_at, c.tz),
+    return res.status(200).json({ success: true, me: true, powers, now: new Date(now).toISOString(), open: { id: Number(open.id), inAt: new Date(open.in_at).toISOString(), inWords: wordsAt(open.in_at, c.tz),
       day: dayLabel(serviceDayAt(Date.parse(open.in_at), c.tz)), hours: hoursOf(minutesBetween(open.in_at, new Date(now).toISOString())) }, shift });
   }
   const token = clockToken(c.rid, c.tasterId, now);
   const host = siteHost(req) || (c.rid === 2 ? 'havana-social.vercel.app' : 'thehungryfork.fun');
   const url = `https://${host}/manager#clock=${token}`;
-  return res.status(200).json({ success: true, me: true, powers, open: null, shift, name: c.me.fullName,
+  return res.status(200).json({ success: true, me: true, powers, now: new Date(now).toISOString(), open: null, shift, name: c.me.fullName,
     code: { token, url, svg: tableQrSvg(url, c.rid), validFor: Math.max(1, Math.ceil((WIN - (now % WIN)) / 1000)) } });
 }
 
@@ -236,11 +236,12 @@ export async function clockBoard(req, res, body, tasterId, h) {
   const shiftOf = new Map(shifts.map((s) => [s.id, s]));
   const pos = (tid) => { const p = c.team.people[tid]; return p && p.positionId && c.team.pos[p.positionId] ? c.team.pos[p.positionId].name : null; };
   const shortName = (r) => (r.taster_id && c.team.people[Number(r.taster_id)] ? c.team.people[Number(r.taster_id)].name : r.name);
+  // r72: inAt (the moment they came in) for the running clock on Who's in
   const inNow = all.filter((r) => !r.out_at).map((r) => {
     const s = r.shift_id ? shiftOf.get(Number(r.shift_id)) : null;
     const over = s && now > s.endMs ? Math.round((now - s.endMs) / 60000) : 0;
     return { clockId: Number(r.id), tasterId: r.taster_id === null ? null : Number(r.taster_id), name: shortName(r), position: pos(Number(r.taster_id)),
-      inWords: wordsAt(r.in_at, c.tz), sinceDay: serviceDayAt(Date.parse(r.in_at), c.tz) !== date ? dayLabel(serviceDayAt(Date.parse(r.in_at), c.tz)) : null,
+      inAt: new Date(r.in_at).toISOString(), inWords: wordsAt(r.in_at, c.tz), sinceDay: serviceDayAt(Date.parse(r.in_at), c.tz) !== date ? dayLabel(serviceDayAt(Date.parse(r.in_at), c.tz)) : null,
       shift: s ? `${s.fromWords} – ${s.toWords}` : null, overMinutes: over, hours: hoursOf(minutesBetween(r.in_at, new Date(now).toISOString())),
       tooLong: now - Date.parse(r.in_at) > 24 * 3600e3 };
   });
@@ -256,7 +257,8 @@ export async function clockBoard(req, res, body, tasterId, h) {
     if (now >= s.startMs + 5 * 60e3) late.push({ ...item, minutes: Math.round((now - s.startMs) / 60000), missed: now >= s.endMs });
     else notYet.push(item);
   });
-  return res.status(200).json({ success: true, date, today: serviceDayAt(now, c.tz), dayLabel: dayLabel(date), nowWords: wordsAt(new Date(now).toISOString(), c.tz),
+  // r72: now, to set the running clocks
+  return res.status(200).json({ success: true, now: new Date(now).toISOString(), date, today: serviceDayAt(now, c.tz), dayLabel: dayLabel(date), nowWords: wordsAt(new Date(now).toISOString(), c.tz),
     timezone: c.tz, powers: { scan: c.powers.scan, clockOut: c.powers.clockOut, fix: c.powers.fix, hours: c.powers.hours, until: c.powers.until },
     in: inNow, late, notYet, done,
     people: Object.values(c.team.people).map((p) => ({ tasterId: p.tasterId, name: p.name })).sort((a, b) => a.name.localeCompare(b.name)) });

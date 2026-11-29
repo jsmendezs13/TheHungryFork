@@ -76,7 +76,7 @@ export default async function handler(req, res) {
     // waiter scanned the code with their own personal account. Say so, rather
     // than "forbidden".
     return res.status(403).json({
-      error: 'This account does not work at a restaurant on The Hungry Fork, so it cannot confirm visits. ' +
+      error: 'This account is not on this restaurant’s team, so it cannot confirm visits. ' +   // r72: not The Hungry Fork's name on Havana's
              'Ask your manager to add you, then scan the code again.',
     });
   }

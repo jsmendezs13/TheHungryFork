@@ -20,6 +20,7 @@
 import QRCode from 'qrcode';
 import zlib from 'node:zlib';
 import { sb } from './roles.js';
+import { siteUrlOf } from './sites.js';          // r72
 import { LOGO_W, LOGO_H, LOGO_PALETTE, LOGO_PIXELS_DEFLATED } from './qr-logo.js';
 import * as HAVANA_LOGO from './qr-logo-havana.js';
 
@@ -214,7 +215,7 @@ export function cleanArrivalToken(value) {
 }
 
 export function arrivalUrl(settings, token) {
-  const site = (settings && settings.site_url) || 'https://thehungryfork.fun';
+  const site = siteUrlOf(settings);
   return `${site}/manager#arrive=${token}`;
 }
 

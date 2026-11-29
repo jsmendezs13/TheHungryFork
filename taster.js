@@ -1872,6 +1872,11 @@ function hfvToTop(){
   try{b.scrollTo({top:0,behavior:'smooth'});}catch(e){b.scrollTop=0;}
 }
 
+// r72 (27 Nov 2026, the check of both websites): a part of the menu in words — the restaurant's own on its website
+// (Havana's "Aperitivos", site.js labels), else The Hungry Fork's. Invite a friend showed "starters", "entree".
+var HF_PART_WORDS={'chefs-pick':"Chef's Pick",starters:'Appetizers',appetizers:'Appetizers',entree:'Entrées',sandwiches:'Burgers & Sandwiches',tacos:'Tacos & More',
+  salads:'Salads',sides:'Sides',desserts:'Desserts',brunch:'Brunch',drinks:'Drinks'};
+function hfPartWord(k){var L=window.HF_SITE&&HF_SITE.labels;return (L&&L[k])||HF_PART_WORDS[k]||String(k).replace(/-/g,' ');}
 // ── r32: INVITE A FRIEND — pick a dish, then a QR the friend scans ──────────
 function hfvDishThumb(img){
   if(!img)return '<span class="hf-l-dish-img none">&#127869;</span>';
@@ -1888,7 +1893,7 @@ function hfvInviteStart(rid){
     const list=d.dishes||[];
     var last=null, items='';
     list.forEach(function(x){
-      if(x.category&&x.category!==last){ last=x.category; items+='<div class="hf-l-dish-cat">'+hfEsc(String(x.category).replace(/-/g,' '))+'</div>'; }
+      if(x.category&&x.category!==last){ last=x.category; items+='<div class="hf-l-dish-cat">'+hfEsc(hfPartWord(x.category))+'</div>'; }   // r72: words, not "entree"
       items+='<label class="hf-l-dish"><input type="radio" name="hf-l-dish" value="'+Number(x.id)+'" onchange="document.getElementById(\'hf-l-make\').disabled=false">'
         + hfvDishThumb(x.image)+'<span>'+hfEsc(x.name)+'</span></label>';
     });
@@ -2361,7 +2366,9 @@ function hfHoursApply(d){
   HF_HOURS.pairings=!(d.top&&d.top.pairings===false);        // 23 Nov: the drink recommendations on the dishes (migration 40)
   HF_HOURS.design=hfDesignClean(d.top&&d.top.design);        // 23 Nov: the menu's design, food and drinks (migration 41)
   HF_HOURS.happyHour=hfHHClean(d.top&&d.top.happyHour);      // r58: when the Happy Hour is (migration 42)
-  try{localStorage.setItem('hf_hours',JSON.stringify({rows:d.hours,holidays:HF_HOURS.holidays,tz:HF_HOURS.tz,grade:HF_HOURS.grade,top:HF_HOURS.top,caveOrder:HF_HOURS.caveOrder,social:HF_HOURS.social,pairings:HF_HOURS.pairings,design:HF_HOURS.design,happyHour:HF_HOURS.happyHour,at:Date.now()}));}catch(e){}
+  HF_HOURS.brunch=hfHHClean(d.top&&d.top.brunch);            // r72: when the Brunch is, in words (migration 49)
+  HF_HOURS.menuHours=hfMenuHoursClean(d.top&&d.top.menuHours);   // r72: when the Brunch and the Happy Hour are served
+  try{localStorage.setItem('hf_hours',JSON.stringify({rows:d.hours,holidays:HF_HOURS.holidays,tz:HF_HOURS.tz,grade:HF_HOURS.grade,top:HF_HOURS.top,caveOrder:HF_HOURS.caveOrder,social:HF_HOURS.social,pairings:HF_HOURS.pairings,design:HF_HOURS.design,happyHour:HF_HOURS.happyHour,brunch:HF_HOURS.brunch,menuHours:HF_HOURS.menuHours,at:Date.now()}));}catch(e){}
   hfHoursFill();
   HF_HOURS.fresh=true;
   try{document.dispatchEvent(new Event('hf-hours'));}catch(e){}
@@ -2400,6 +2407,39 @@ function hfDesignClean(o){
 function hfHHClean(t){
   return typeof t==='string'?t.replace(/[\u0000-\u001f\u007f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,80):'';
 }
+// r72 (26 Nov 2026, Sebastian: "three different menus … Menu, Brunch Menu and Happy Hour Menu"): when the Brunch and
+// the Happy Hour are served, so the menu opens on the one being served now (Manager → Menu → Brunch and Happy Hour):
+// { brunch:[{days:[0,6],from:'11:00',to:'16:00'}], 'happy-hour':[…] } (0 = Sunday; the restaurant's own time).
+// Missing (an older server, migration 49 not run) or none set: {} (the menu then opens on the Menu, as always).
+function hfMenuHoursClean(o){
+  var out={};
+  if(!o||typeof o!=='object')return out;
+  ['brunch','happy-hour'].forEach(function(k){
+    var rows=Array.isArray(o[k])?o[k]:[],ok=[];
+    rows.slice(0,6).forEach(function(r){
+      if(!r||typeof r!=='object'||!Array.isArray(r.days))return;
+      var days=r.days.filter(function(n){return Number.isInteger(n)&&n>=0&&n<=6;});
+      var tm=/^([01]\d|2[0-3]):[0-5]\d$/;
+      if(!days.length||!tm.test(String(r.from))||!(tm.test(String(r.to))||r.to==='24:00')||String(r.from)>=String(r.to))return;
+      ok.push({days:days,from:String(r.from),to:String(r.to)});
+    });
+    if(ok.length)out[k]=ok;
+  });
+  return out;
+}
+// r72: which of the restaurant's menus are being served at this moment ('brunch', 'happy-hour'), in its own time zone.
+function hfMenusNow(at){
+  var h=HF_HOURS.menuHours||{},out=[],now=at||new Date(),day,hm;
+  try{
+    var p=new Intl.DateTimeFormat('en-US',{timeZone:HF_HOURS.tz||'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
+    var g=function(t){var x=p.find(function(q){return q.type===t;});return x?x.value:'';};
+    day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(g('weekday'));hm=g('hour').replace(/^24/,'00')+':'+g('minute');
+  }catch(e){day=now.getDay();hm=('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2);}
+  Object.keys(h).forEach(function(k){
+    if(h[k].some(function(r){return r.days.indexOf(day)>=0&&hm>=r.from&&hm<r.to;}))out.push(k);
+  });
+  return out;
+}
 // r52 (Sebastian, 9 Nov): the restaurant's pages on social media (Settings → Social media), for the home page's
 // Social button: { links:[{kind, url, label}] }, only the ones filled in. Missing (an older server, migration 36
 // not run): null, and the button says "coming soon".
@@ -2431,6 +2471,8 @@ function hfHoursLoad(){
       HF_HOURS.pairings=kept.pairings!==false;               // 23 Nov
       HF_HOURS.design=hfDesignClean(kept.design);            // 23 Nov (migration 41)
       HF_HOURS.happyHour=hfHHClean(kept.happyHour);          // r58 (migration 42)
+      HF_HOURS.brunch=hfHHClean(kept.brunch);                // r72 (migration 49)
+      HF_HOURS.menuHours=hfMenuHoursClean(kept.menuHours);   // r72
       hfHoursFill();
     }
   }catch(e){}

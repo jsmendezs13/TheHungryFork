@@ -225,6 +225,15 @@ html[data-site="havana"] .rw-empty { color: var(--hv-navy); }
 @media (min-width: 760px) { html[data-site="havana"] .rw-hero-name { font-size: 2.3rem; } html[data-site="havana"] .rw-head h2 { font-size: 1.7rem; } }
 
 /* ── the menu's design "Grid" (23 Nov 2026): white titles that open, Knewave names, the open one purple ── */
+/* r72 (26 Nov 2026, his pick "1 · Tabs"): Menu · Brunch · Happy Hour, as in his picture */
+html[data-site="havana"] .menu-tabs { background: var(--hv-sky); padding-top: 14px; }
+html[data-site="havana"] .mt-in { background: #fff; box-shadow: 0 4px 12px rgba(22,32,58,.12); }
+html[data-site="havana"] .mt-tab { font-family: var(--hv-label); font-size: 1.22rem; font-weight: 400; letter-spacing: .06em; color: var(--hv-purple); padding: .44rem .3rem .3rem; }
+html[data-site="havana"] .mt-tab.on { background: var(--hv-yellow); color: var(--hv-purple); }
+html[data-site="havana"] .mt-tab:focus-visible { outline-color: var(--hv-purple); }
+html[data-site="havana"] .mt-dot { background: #e2266a; box-shadow: 0 0 0 3px rgba(226,38,106,.2); top: 5px; }
+html[data-site="havana"] .mt-when { color: var(--hv-navy); font-size: .86rem; }
+html[data-site="havana"] .mt-when b { color: var(--hv-purple); font-weight: 900; }
 html[data-site="havana"] #grid-room { background: radial-gradient(120% 80% at 50% 0%, #E2F3FC 0%, #B9E1F5 45%, #8ACCEF 100%); }
 html[data-site="havana"] .gd-bar { background: #fff; color: var(--hv-navy); box-shadow: 0 6px 16px rgba(22,32,58,.12); }
 html[data-site="havana"] .gd-bar:focus-visible, html[data-site="havana"] .gd-card:focus-visible { outline-color: var(--hv-purple); }

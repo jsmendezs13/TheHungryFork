@@ -152,7 +152,8 @@
     var grid = document.getElementById('hv-grid'); if (!grid) return;
     var list = (typeof DISHES !== 'undefined' && Array.isArray(DISHES)) ? DISHES : [];
     if (!list.length && tries < 40) { setTimeout(function () { food(tries + 1); }, 250); return; }
-    var mains = list.filter(function (d) { return d.category !== 'drinks' && !d.hidden; });
+    // r72: only the dishes of the Menu (not the ones only on the Brunch or only in the Happy Hour)
+    var mains = list.filter(function (d) { return d.category !== 'drinks' && !d.hidden && (d.menu || 'main') === 'main'; });
     mains.sort(function (a, b) { return (b.chefsPick ? 1 : 0) - (a.chefsPick ? 1 : 0) || (b.img ? 1 : 0) - (a.img ? 1 : 0); });
     var pick = mains.filter(function (d) { return d.img; }).slice(0, 6);
     if (pick.length < 6) pick = pick.concat(mains.filter(function (d) { return !d.img; }).slice(0, 6 - pick.length));

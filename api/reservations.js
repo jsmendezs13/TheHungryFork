@@ -57,7 +57,7 @@ import {
 } from './_lib/email.js';
 import { staff, requestMailList } from './_lib/staff.js';
 import { socialPublic } from './_lib/social.js';                     // r52
-import { siteRestaurant } from './_lib/sites.js';                   // Havana: the website's restaurant
+import { siteRestaurant, siteUrlOf } from './_lib/sites.js';                   // Havana: the website's restaurant
 import { reviewsStaff } from './_lib/reviewlist.js';
 import { reviewTalk, talkBell } from './_lib/reviewtalk.js';        // r53c: delete by the author; the conversation about a hidden review
 import { moderation, reviewBell } from './_lib/moderation.js';
@@ -780,7 +780,7 @@ function menuUrlOf(settings) {
 // screen with the email's own link (the same one as Cancel and Write). It is
 // here and not in _lib/email.js so the two files can go up in either order.
 function shareUrl(settings, token) {
-  const site = (settings && settings.site_url) || 'https://thehungryfork.fun';
+  const site = siteUrlOf(settings);
   return `${site}/reservations#share=${token}`;
 }
 
@@ -966,7 +966,7 @@ async function requestByEmail({ requestId, staffName, loaded, timezone }) {
   const mail = requestMessageEmail({
     restaurant: loaded.restaurant, staffName, guestName: q.guest_name, day: dayLabel(q.wanted_date), time: timeLabel(q.wanted_time),
     party: q.party_size, phoneShown: us ? `(${us[1]}) ${us[2]}-${us[3]}` : q.guest_phone,
-    link: `${(settings && settings.site_url) || 'https://thehungryfork.fun'}/reservations#req=${Number(q.id)}`, siteHost: hostOf(settings),
+    link: `${siteUrlOf(settings)}/reservations#req=${Number(q.id)}`, siteHost: hostOf(settings),
   });
   const sent = await sendEmail({
     from: sender.from, replyTo: null, to, subject: mail.subject, html: mail.html, text: mail.text,
@@ -1098,7 +1098,7 @@ async function requestToRestaurant(q, loaded) {
   const list = (await requestMailList(q.restaurant_id, settings)).map(sendableAddress).filter(Boolean);
   if (!list.length) return 0;
   const sender = senderFor(settings, loaded.restaurant);
-  const site = (settings && settings.site_url) || 'https://thehungryfork.fun';
+  const site = siteUrlOf(settings);
   const mail = partyRequestEmail({
     restaurant: loaded.restaurant, guestName: q.guest_name, party: q.party_size, date: q.wanted_date, time: q.wanted_time,
     link: `${site}/manager#request=${Number(q.id)}`, siteHost: hostOf(settings),

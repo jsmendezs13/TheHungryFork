@@ -294,6 +294,23 @@ document.write('<link rel="manifest" href="'+(A.manifest||'/staff-app.json')+'">
   .hh-item:last-child { border-bottom:0; } .hh-item:hover .hh-nm { text-decoration:underline; }
   .hh-nm { font-size:.92rem; font-weight:600; } .hh-pr { font-size:.92rem; font-weight:700; white-space:nowrap; } .hh-pr s { font-weight:500; color:var(--muted); margin-left:.35rem; }
   .hh-field .hh-in { max-width:180px; }
+  /* r72: the Brunch and the Happy Hour, each with its words, its days and hours, and what is on it */
+  .sv-sec { border-top:1px solid var(--border); margin-top:.9rem; padding-top:.85rem; }
+  .sv-h { display:flex; align-items:center; gap:.6rem; font-family:var(--serif); font-size:1.15rem; font-weight:600; }
+  .sv-now { font-family:var(--sans); font-size:.6rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#fff; background:#D6336C; border-radius:999px; padding:.22rem .6rem; }
+  .sv-row { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem .7rem; padding:.5rem 0; border-bottom:1px solid var(--border); }
+  .sv-days { display:flex; gap:4px; }
+  .sv-day { width:34px; height:34px; border-radius:50%; border:1.5px solid var(--border); background:var(--white,#fff); color:var(--text); font:inherit; font-size:.8rem; font-weight:700; cursor:pointer; padding:0; }
+  .sv-day.on { background:var(--text); border-color:var(--text); color:#fff; }
+  .sv-day:focus-visible, .sv-x:focus-visible, .sv-add:focus-visible { outline:3px solid var(--red); outline-offset:2px; }
+  .sv-times { display:flex; align-items:center; gap:.4rem; flex:1; min-width:230px; } .sv-times span { font-size:.82rem; color:var(--muted); }
+  .sv-t { width:auto; flex:1; min-width:0; max-width:140px; padding:.5rem .55rem; }
+  .sv-x { flex:none; width:34px; height:34px; border-radius:50%; border:0; background:none; color:var(--muted); font-size:1rem; cursor:pointer; }
+  .sv-add { margin:.55rem 0 .1rem; background:none; border:1.5px dashed var(--border); border-radius:999px; padding:.45rem .9rem; font:inherit; font-size:.82rem; font-weight:700; color:var(--text); cursor:pointer; }
+  .sv-act { display:flex; align-items:center; gap:.8rem; margin-top:.6rem; } .sv-act .m-save { flex:none; padding:.62rem 1.3rem; }
+  .sv-only { font-style:normal; font-size:.62rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-left:.3rem; }
+  .sv-hid { margin-top:.8rem; }
+  .sv-day[disabled], .sv-x[disabled], .sv-add[disabled] { opacity:.45; cursor:default; }
   .tr-row { display:flex; align-items:center; justify-content:space-between; gap:.8rem; padding:.7rem 0; border-bottom:1px solid var(--border); }
   .tr-row:last-of-type { border-bottom:none; }
   .tr-name { min-width:0; }
@@ -1432,6 +1449,18 @@ document.write('<link rel="manifest" href="'+(A.manifest||'/staff-app.json')+'">
   .ck-th { border-top:none; font-size:.6rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
   .ck-tt { font-weight:700; border-top:2px solid var(--ink); }
   .ck-ot { color:var(--red-dark); font-weight:700; }
+  /* r72: the clock in the Signed-in card */
+  .m-head-row > div:first-child { min-width:0; }
+  .m-ck-slot:empty { display:none; }
+  .m-ck { display:inline-flex; align-items:center; gap:.4rem; height:40px; padding:0 .85rem; border-radius:999px; border:1.5px solid var(--ink); background:var(--white); color:var(--ink);
+          font-family:var(--sans); font-size:.74rem; font-weight:700; letter-spacing:.02em; white-space:nowrap; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .m-ck svg { width:17px; height:17px; flex:none; }
+  .m-ck.in { background:#E3F3E8; border-color:#9FD3B2; color:#1F6B3A; }
+  .ck-run { font-variant-numeric:tabular-nums; }
+  .ck-timer { font-family:var(--sans); font-weight:800; font-size:1.7rem; letter-spacing:.01em; font-variant-numeric:tabular-nums; }
+  .ck-run-b { font-weight:700; color:var(--ink); }
+  .m-ck-dot { flex:none; width:.55rem; height:.55rem; border-radius:50%; background:#1F9D55; box-shadow:0 0 0 3px rgba(31,157,85,.22); }
+  @media (max-width:380px){ .m-ck { padding:0 .6rem; } .m-ck:not(.in) .m-ck-t { display:none; } .m-ck:not(.in) { width:40px; padding:0; justify-content:center; } }
   .ck-let { flex:1 1 100%; display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .5rem; font-size:.76rem; color:var(--text); } .ck-let > span { white-space:nowrap; }
 </style>
 <link rel="stylesheet" href="/taster.css">
@@ -1736,6 +1765,7 @@ function rqShowWanted(){
 // Draws the page for the current tab and loads what that tab needs.
 function mountPage(){
   render();
+  ckHeadLoad();                                                 // r72: the clock-in button in the Signed-in card
   if(TAB==='reservations') rvStart();
   else if(TAB==='menu' && !DISHES_LOADED) loadDishes();
   if(TAB==='menu' && TR.rid!==RESTAURANT.id) trLoad();          // r36: the Top Rated caves
@@ -1770,19 +1800,26 @@ window.addEventListener('hashchange', function(){
 let DRINKS_READY = true;          // r39: false while migration 26 has not been run
 let PRICES_READY = true;          // r40: false while migration 27 has not been run (the drink prices)
 let HH_READY = true;              // r58: false while migration 42 has not been run (the Happy Hour price)
+let MENUS_READY = true;           // r72: false while migration 49 has not been run (the Brunch and the Happy Hour menus)
 async function loadDishes(){
   DISHES_ERROR = null;
   ARR = null;                      // r36: an order not saved yet belongs to the list that is going away
   try{
     // Hidden dishes must appear here — hiding one on the public menu is not the
     // same as losing the switch that brings it back.
-    const COLS = 'id,slug,name,emoji,image,image_open,price,description,about,modifications,wine,cocktail,ingredients,restaurant_category,is_chefs_pick,is_hidden,sold_out_until,sort_order';
+    // r72: with the allergens and the classification (they were not read here, so every dish said "No allergens set" and
+    // "0 of 10 filled" until it was saved; the public may read them, as the menu does)
+    const COLS = 'id,slug,name,emoji,image,image_open,price,description,about,modifications,wine,cocktail,ingredients,restaurant_category,is_chefs_pick,is_hidden,sold_out_until,sort_order'
+      + ',allergens_text,' + ALLERGEN_KEYS.join(',') + ',' + CLASSIFY_FIELDS.map(f => f[0]).join(',');
     const ask = cols => fetch(SUPABASE_URL+'/rest/v1/dishes?restaurant_id=eq.'+RESTAURANT.id
       +'&select='+cols+'&order=sort_order.asc',
       {headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}});
     // r39: the drinks' columns (migration 26); without them before it is run.
     const R39 = COLS+',drink_kind,is_bartenders_pick,pair_wine_id,pair_cocktail_id';
-    let res = await ask(R39+',price_glass,price_bottle,price_shot,price_mixed,happy_hour_price');      // r58 (migration 42)
+    const R58 = R39+',price_glass,price_bottle,price_shot,price_mixed,happy_hour_price';
+    let res = await ask(R58+',menu');                                                                   // r72 (migration 49)
+    MENUS_READY = res.ok;
+    if(!res.ok && res.status>=400 && res.status<500) res = await ask(R58);                              // r58 (migration 42)
     HH_READY = res.ok;
     if(!res.ok && res.status>=400 && res.status<500) res = await ask(R39+',price_glass,price_bottle,price_shot,price_mixed');      // r40 (migration 27)
     PRICES_READY = res.ok;
@@ -1814,7 +1851,7 @@ function header(){
     + '<div class="m-head-row"><div>'
     +   '<div class="m-eyebrow">Signed in as '+whoHtml(ACCESS.firstName||'', ACCESS.handle)+'</div>'
     +   '<div class="m-h">'+esc(RESTAURANT.name||'Restaurant')+'</div>'
-    + '</div><span class="m-head-tools"><span class="m-role '+roleClass+'">'+esc(roleLabel)+'</span>'+gearHtml()+'</span></div>'
+    + '</div><span class="m-head-tools">'+ckHeadHtml()+'<span class="m-role '+roleClass+'">'+esc(roleLabel)+'</span>'+gearHtml()+'</span></div>'   // r72: clock in
     + picker
     + '</div>';
 }
@@ -1893,6 +1930,9 @@ async function trLoad(){
     TR.design = dsClean(d.design); TR.designReady = d.designReady === true;             // 23 Nov (migration 41)
     TR.designs = Array.isArray(d.designs) ? d.designs : ['original'];
     TR.hh = typeof d.happyHour === 'string' ? d.happyHour : ''; TR.hhReady = d.happyHourReady === true;   // r58 (migration 42)
+    TR.brunch = typeof d.brunch === 'string' ? d.brunch : '';                                          // r72 (migration 49)
+    TR.hours = d.menuHours && typeof d.menuHours === 'object' ? d.menuHours : {}; TR.menusReady = d.menusReady === true;
+    SV = { 'happy-hour':null, brunch:null };
     if(TAB === 'menu' && DISHES_LOADED && !CO.ui) render();
   }catch(e){
     if(TR.rid !== rid) return;
@@ -1910,15 +1950,16 @@ function trInner(){
   const locked = !TR.ready || TR.failed;
   return head + TR_KINDS.map(function(k){
       const n = TR.top[k[0]], on = n > 0;
-      const sub = (!on ? 'Not on the menu' : (n === 1 ? 'The best rated of the '+k[2] : 'The best '+n+' '+k[2]))
+      const own = partLabel(k[0], null), nm = own || k[1], low = own || k[2];      // r72: Havana's names ("Aperitivos")
+      const sub = (!on ? 'Not on the menu' : (n === 1 ? 'The best rated of the '+low : 'The best '+n+' '+low))
         + (on && k[0] === 'drinks' ? ', in the drinks’ carousel' : '');      // r39
       return '<div class="tr-row'+(on?'':' off')+'" id="tr-row-'+k[0]+'">'
-        + '<div class="tr-name"><b>Top Rated '+k[1]+'</b><small id="tr-sub-'+k[0]+'">'+sub+'</small></div>'
+        + '<div class="tr-name"><b>Top Rated '+(own ? '· ' : '')+esc(nm)+'</b><small id="tr-sub-'+k[0]+'">'+esc(sub)+'</small></div>'
         + '<div class="tr-ctrl">'
         +   (on ? '<span class="tr-step"><button type="button" class="tr-b" id="tr-minus-'+k[0]+'" aria-label="One dish fewer" onclick="trStep(\''+k[0]+'\',-1)"'+(locked||n<=1?' disabled':'')+'>&minus;</button>'
                + '<span class="tr-n" id="tr-n-'+k[0]+'" aria-live="polite">'+n+'</span>'
                + '<button type="button" class="tr-b" id="tr-plus-'+k[0]+'" aria-label="One dish more" onclick="trStep(\''+k[0]+'\',1)"'+(locked||n>=10?' disabled':'')+'>+</button></span>' : '')
-        +   '<button type="button" class="m-switch'+(on?' on':'')+'" id="tr-sw-'+k[0]+'" role="switch" aria-checked="'+on+'" aria-label="Top Rated '+k[1]+' on the menu" onclick="trSwitch(\''+k[0]+'\')"'+(locked?' disabled':'')+'></button>'
+        +   '<button type="button" class="m-switch'+(on?' on':'')+'" id="tr-sw-'+k[0]+'" role="switch" aria-checked="'+on+'" aria-label="Top Rated '+esc(nm)+' on the menu" onclick="trSwitch(\''+k[0]+'\')"'+(locked?' disabled':'')+'></button>'
         + '</div></div>';
     }).join('')
     + (TR.error ? '<div class="tr-err" id="tr-err">'+esc(TR.error)+'</div>' : '')
@@ -2024,50 +2065,124 @@ async function dsChoose(side, value){
 // The drinks with a Happy Hour price (each drink: Happy Hour price) are the Happy Hour part of the drinks' menu, at that
 // price. Here: when it is, in the restaurant's words ("Every day, 2 PM to 7 PM"; menu_settings.happy_hour_note,
 // migration 42), shown with the Happy Hour drinks, and the drinks that are in it now (tap one to open it).
+// r72 (26 Nov 2026, Sebastian: "three different menus … Menu, Brunch Menu and Happy Hour Menu"; his pick "1 · Tabs"):
+// the card is the Brunch and the Happy Hour. Each: how guests read when it is (the Happy Hour's words as in r58; the
+// Brunch's, menu_settings.brunch_note), when it is served (days and hours, menu_settings.menu_hours: the menu opens on the
+// one being served now, a pink dot on its tab), and what is on it (tap one to open it). Both with migration 49.
+let SV = { 'happy-hour':null, brunch:null };          // the drafts while they are being changed (null: as saved)
+const SV_WORDS = { 'happy-hour':{ name:'Happy Hour', id:'hh', ph:'Sun–Wed 2–7 PM · Thu–Sat 2–6 PM', from:'14:00', to:'19:00' },
+                   brunch:{ name:'Brunch', id:'br', ph:'Saturday & Sunday · 11 AM – 4 PM', from:'11:00', to:'16:00' } };
+const SV_DAY = ['S','M','T','W','T','F','S'], SV_DAY_NAME = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function svSaved(m){ return { note:m === 'brunch' ? (TR.brunch || '') : (TR.hh || ''), rows:((TR.hours || {})[m] || []).map(r => ({ days:r.days.slice(), from:r.from, to:r.to })) }; }
+function svDraft(m){ if(!SV[m]) SV[m] = svSaved(m); return SV[m]; }
+function svKey(x){ return JSON.stringify({ n:x.note.replace(/\s+/g, ' ').trim(), r:x.rows.map(r => [r.days.slice().sort(), r.from, r.to]) }); }
+function svDirty(m){ return !!SV[m] && svKey(SV[m]) !== svKey(svSaved(m)); }
+function svReady(m){ return !TR.failed && (m === 'happy-hour' ? TR.hhReady === true && HH_READY : TR.menusReady === true && MENUS_READY); }
+function svHoursReady(){ return !TR.failed && TR.menusReady === true && MENUS_READY; }
+// served now, in the restaurant's time
+function svNow(m){
+  const rows = (TR.hours || {})[m] || []; if(!rows.length) return false;
+  try{
+    const p = new Intl.DateTimeFormat('en-US', { timeZone:ckZone(), weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23' }).formatToParts(new Date());
+    const g = t => (p.find(q => q.type === t) || {}).value || '';
+    const day = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(g('weekday')), hm = g('hour').replace(/^24/, '00')+':'+g('minute');
+    return rows.some(r => r.days.indexOf(day) >= 0 && hm >= r.from && hm < r.to);
+  }catch(e){ return false; }
+}
 function hhCardHtml(){ return '<div class="m-card hh-card" id="hh-card">'+hhInner()+'</div>'; }
 function hhInner(){
-  const head = '<div class="m-eyebrow">Happy Hour</div>'
-    + '<div class="tr-lead">The drinks with a Happy Hour price are the Happy Hour on the drinks’ menu, at that price. To add a drink, open it below and fill in its Happy Hour price.</div>';
+  const head = '<div class="m-eyebrow">Brunch and Happy Hour</div>'
+    + '<div class="tr-lead">The menu page has three tabs: Menu · Brunch · Happy Hour. A tab shows when its menu has something on it. Say when each one is served: while it is, the menu opens on it, with a pink dot on its tab.</div>';
   if(!TR.loaded) return head + '<div class="tr-note">Loading…</div>';
-  const ready = TR.hhReady === true && HH_READY && !TR.failed;
-  const hh = DISHES_ROWS.filter(d => isDrinkRow(d) && !d.is_hidden && d.happy_hour_price != null);
+  return head + svSecHtml('happy-hour') + svSecHtml('brunch');
+}
+function svSecHtml(m){
+  const w = SV_WORDS[m], hh = m === 'happy-hour', ready = svReady(m), hoursOk = svHoursReady(), busy = !!TR[w.id+'Busy'];
+  const dr = SV[m] || svSaved(m), dis = ready && !busy ? '' : ' disabled';
+  const items = DISHES_ROWS.filter(d => hh ? inHHRow(d) : onBrunchRow(d)), shown = items.filter(d => !d.is_hidden), hidden = items.filter(d => d.is_hidden);
   const reg = d => { const ways = drinkWays(d), p = ways ? ways.map(w => d[w[0]]).find(v => v != null) : d.price; return p != null ? ' <s>'+esc(hhMoney(p))+'</s>' : ''; };
-  const list = hh.length
-    ? '<div class="hh-list"><div class="hh-lh">In the Happy Hour now <small>'+hh.length+'</small></div>'
-      + hh.map(d => '<button type="button" class="hh-item" onclick="hhOpen('+d.id+')"><span class="hh-nm">'+esc(d.name)+'</span><span class="hh-pr">'+esc(hhMoney(d.happy_hour_price))+reg(d)+'</span></button>').join('') + '</div>'
-    : '<div class="tr-note hh-none">No drink has a Happy Hour price yet, so the menu has no Happy Hour.</div>';
-  return head
-    + '<div class="m-field hh-when-f"><label class="m-field-label" for="hh-when">When is the Happy Hour?</label>'
-    + '<div class="hh-row"><input class="m-input" id="hh-when" maxlength="80" placeholder="Every day, 2 PM to 7 PM" value="'+esc(TR.hh || '')+'" oninput="hhDirty()"'+(ready && !TR.hhBusy ? '' : ' disabled')+'>'
-    + '<button type="button" class="m-save" id="hh-save" onclick="hhSave()" disabled>'+(TR.hhBusy ? 'Saving…' : 'Save')+'</button></div>'
-    + '<div class="tr-note" id="hh-note">'+esc(TR.hhNote || 'Shown with the Happy Hour drinks on the menu. Leave it empty to show no hours.')+'</div></div>'
-    + (!TR.hhReady && !TR.failed || !HH_READY ? '<div class="tr-err" id="hh-err">Not set up yet: Seb’s Analytics has to run migration 42.</div>' : '')
-    + (TR.hhError ? '<div class="tr-err" id="hh-err">'+esc(TR.hhError)+'</div>' : '')
-    + list;
+  const price = d => hh && onMenuRow(d) ? esc(hhMoney(d.happy_hour_price))+reg(d) : d.price != null ? esc(hhMoney(d.price)) : '';
+  const item = d => '<button type="button" class="hh-item" onclick="hhOpen('+d.id+')"><span class="hh-nm">'+esc(d.name)
+    + (d.menu === m ? ' <em class="sv-only">only here</em>' : '')+'</span><span class="hh-pr">'+price(d)+'</span></button>';
+  const rows = dr.rows.map((r, i) => '<div class="sv-row">'
+      + '<div class="sv-days" role="group" aria-label="Days of line '+(i + 1)+'">'+SV_DAY.map((x, j) => '<button type="button" class="sv-day'+(r.days.indexOf(j) >= 0 ? ' on' : '')+'" id="sv-'+w.id+'-'+i+'-'+j+'"'
+        + ' aria-pressed="'+(r.days.indexOf(j) >= 0)+'" aria-label="'+SV_DAY_NAME[j]+'" onclick="svDay(\''+m+'\','+i+','+j+')"'+dis+'>'+x+'</button>').join('')+'</div>'
+      + '<div class="sv-times"><input type="time" class="m-input sv-t" step="900" value="'+esc(r.from)+'" aria-label="From" oninput="svTime(\''+m+'\','+i+',\'from\',this.value)"'+dis+'>'
+      + '<span>to</span><input type="time" class="m-input sv-t" step="900" value="'+esc(r.to)+'" aria-label="To" oninput="svTime(\''+m+'\','+i+',\'to\',this.value)"'+dis+'>'
+      + '<button type="button" class="sv-x" aria-label="Remove this line" onclick="svDel(\''+m+'\','+i+')"'+dis+'>✕</button></div></div>').join('');
+  const none = hh ? 'Nothing is in the Happy Hour yet: give a dish or a drink a Happy Hour price, or choose “Happy Hour only” in it.'
+                  : 'Nothing is on the Brunch yet: open a dish and choose “Brunch only” in it.';
+  return '<div class="sv-sec" id="sv-'+m+'">'
+    + '<div class="sv-h"><span>'+w.name+'</span>'+(svNow(m) ? '<span class="sv-now">Served now</span>' : '')+'</div>'
+    + (hh ? '' : '<div class="pk-note">The Brunch tab shows these, the '+esc(partLabel('starters', 'Appetizers'))+' too and the Brunch drinks.</div>')
+    + '<div class="m-field hh-when-f"><label class="m-field-label" for="'+w.id+'-when">When is the '+w.name+'? (as guests read it)</label>'
+    + '<input class="m-input" id="'+w.id+'-when" maxlength="80" placeholder="'+esc(w.ph)+'" value="'+esc(dr.note)+'" oninput="svNote(\''+m+'\',this.value)"'+dis+'></div>'
+    + (hoursOk ? '<div class="m-field sv-hours"><div class="m-field-label">The days and hours it is served</div>'+rows
+        + (dr.rows.length < 6 ? '<button type="button" class="sv-add" onclick="svAdd(\''+m+'\')"'+dis+'>+ Add days and hours</button>' : '')
+        + '<div class="pk-note">'+(dr.rows.length ? 'While it is served, the menu opens on the '+w.name+'.' : 'None yet: the menu opens on the Menu, and the '+w.name+' is one tap away.')+'</div></div>' : '')
+    + '<div class="sv-act"><button type="button" class="m-save" id="'+w.id+'-save" onclick="svSave(\''+m+'\')"'+(ready && !busy && svDirty(m) ? '' : ' disabled')+'>'+(busy ? 'Saving…' : 'Save')+'</button>'
+    + '<span class="tr-note" id="'+w.id+'-note">'+esc(TR[w.id+'Note'] || '')+'</span></div>'
+    + (!ready && !TR.failed ? '<div class="tr-err">Not set up yet: Seb’s Analytics has to run migration '+(hh && !(TR.hhReady && HH_READY) ? '42' : '49')+'.</div>'
+       : hh && !hoursOk && !TR.failed ? '<div class="pk-note">The days and hours come with migration 49.</div>' : '')
+    + (TR[w.id+'Error'] ? '<div class="tr-err" id="'+w.id+'-err">'+esc(TR[w.id+'Error'])+'</div>' : '')
+    + (items.length
+        ? '<div class="hh-list"><div class="hh-lh">'+(hh ? 'In the Happy Hour' : 'On the Brunch')+' <small>'+shown.length+'</small></div>'+shown.map(item).join('')
+          + (hidden.length ? '<div class="hh-lh sv-hid">Hidden from the menu <small>'+hidden.length+'</small></div>'+hidden.map(item).join('') : '')+'</div>'
+        : '<div class="tr-note hh-none">'+none+'</div>')
+    + '</div>';
 }
 function hhPaint(){ const c = document.getElementById('hh-card'); if(c) c.innerHTML = hhInner(); }
-function hhDirty(){
-  const el = document.getElementById('hh-when'), b = document.getElementById('hh-save');
-  if(el && b) b.disabled = el.value.replace(/\s+/g, ' ').trim() === (TR.hh || '');
+function svPaint(m, focusId){
+  const el = document.getElementById('sv-'+m); if(!el){ hhPaint(); return; }
+  el.outerHTML = svSecHtml(m);
+  if(focusId){ const f = document.getElementById(focusId); if(f) f.focus({ preventScroll:true }); }
 }
-async function hhSave(){
-  const el = document.getElementById('hh-when');
-  if(!el || !TR.loaded || !TR.hhReady || TR.hhBusy) return;
-  const rid = TR.rid, want = el.value.replace(/\s+/g, ' ').trim();
-  TR.hhBusy = true; TR.hhError = ''; TR.hhNote = 'Saving…'; TR.hhDraft = want; hhPaint();
+function svSaveState(m){ const w = SV_WORDS[m], b = document.getElementById(w.id+'-save'); if(b) b.disabled = !(svReady(m) && !TR[w.id+'Busy'] && svDirty(m)); }
+function svNote(m, v){ svDraft(m).note = v; svSaveState(m); }
+function svTime(m, i, which, v){ const r = svDraft(m).rows[i]; if(r){ r[which] = v; svSaveState(m); } }
+function svDay(m, i, j){
+  const r = svDraft(m).rows[i]; if(!r) return;
+  const k = r.days.indexOf(j); if(k >= 0) r.days.splice(k, 1); else r.days.push(j);
+  r.days.sort((a, b) => a - b);
+  svPaint(m, 'sv-'+SV_WORDS[m].id+'-'+i+'-'+j);
+}
+function svAdd(m){
+  const dr = svDraft(m), last = dr.rows[dr.rows.length - 1], w = SV_WORDS[m];
+  if(dr.rows.length >= 6) return;
+  dr.rows.push({ days:[], from:last ? last.from : w.from, to:last ? last.to : w.to });
+  svPaint(m, 'sv-'+w.id+'-'+(dr.rows.length - 1)+'-0');
+}
+function svDel(m, i){ svDraft(m).rows.splice(i, 1); svPaint(m); }
+// hhDirty(): r58's name, kept for the Happy Hour's words
+function hhDirty(){ const el = document.getElementById('hh-when'); if(el) svNote('happy-hour', el.value); }
+async function svSave(m){
+  const w = SV_WORDS[m], dr = SV[m];
+  if(!dr || !TR.loaded || !svReady(m) || TR[w.id+'Busy']) return;
+  const rid = TR.rid, note = dr.note.replace(/\s+/g, ' ').trim();
+  const rows = dr.rows.map(r => ({ days:r.days.slice().sort((a, b) => a - b), from:r.from, to:r.to }));
+  const okT = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+  if(rows.some(r => !r.days.length)){ TR[w.id+'Error'] = 'Each line needs at least one day: tap the days it is served.'; svPaint(m); return; }
+  if(rows.some(r => !okT(r.from) || !okT(r.to) || r.from >= r.to)){ TR[w.id+'Error'] = 'Each line ends after it starts (for example 2:00 PM to 7:00 PM).'; svPaint(m); return; }
+  const body = { action:'menu_top_save' };
+  if(m === 'happy-hour') body.happyHour = note; else body.brunch = note;
+  if(svHoursReady()) body.menuHours = { [m]:rows };
+  TR[w.id+'Busy'] = true; TR[w.id+'Error'] = ''; TR[w.id+'Note'] = 'Saving…'; svPaint(m);
   try{
-    const d = await rvApi({ action:'menu_top_save', happyHour:want });
+    const d = await rvApi(body);
     if(TR.rid !== rid) return;
-    TR.hh = typeof d.happyHour === 'string' ? d.happyHour : want;
-    TR.hhNote = TR.hh ? 'Saved. The menu shows “'+TR.hh+'” with the Happy Hour drinks.' : 'Saved. The menu shows no hours for the Happy Hour.';
+    if(typeof d.happyHour === 'string') TR.hh = d.happyHour;
+    if(typeof d.brunch === 'string') TR.brunch = d.brunch;
+    if(d.menuHours && typeof d.menuHours === 'object') TR.hours = d.menuHours;
+    SV[m] = null;
+    TR[w.id+'Note'] = 'Saved.';
   }catch(e){
     if(TR.rid !== rid) return;
-    TR.hhError = e.message; TR.hhNote = '';
-  }finally{ if(TR.rid === rid) TR.hhBusy = false; }
-  hhPaint();
-  const el2 = document.getElementById('hh-when');
-  if(el2 && TR.hhError){ el2.value = TR.hhDraft || ''; hhDirty(); }
+    TR[w.id+'Error'] = e.message; TR[w.id+'Note'] = '';
+  }finally{ if(TR.rid === rid) TR[w.id+'Busy'] = false; }
+  svPaint(m);
 }
+// r58's name for the Happy Hour's Save
+function hhSave(){ return svSave('happy-hour'); }
 function hhOpen(id){
   const d = rowFor(id); if(!d) return;
   openDishId = id; MG_Q = ''; MG_SIDE = isDrinkRow(d) ? 'drinks' : 'food';
@@ -2105,15 +2220,26 @@ async function trSave(){
 // r30 (Sebastian, 13 Oct: "not all mixed together"): the dishes in groups, in the menu's own order — Starters,
 // Entrées, Salads, Sides, Drinks — each under its heading with how many dishes it has. Inside a group the
 // menu's order (sort_order) stays. A category the menu does not know yet gets its own group at the end.
-const DISH_GROUPS = [['chefs-pick', "Chef's Pick"], ['starters', 'Appetizers'], ['appetizers', 'Appetizers'], ['entree', 'Entrées'], ['salads', 'Salads'],
-                     ['sides', 'Sides'], ['desserts', 'Desserts'], ['drinks', 'Drinks']];
+const DISH_GROUPS = [['chefs-pick', "Chef's Pick"], ['starters', 'Appetizers'], ['appetizers', 'Appetizers'], ['entree', 'Entrées'],
+                     ['sandwiches', 'Burgers & Sandwiches'], ['tacos', 'Tacos & More'], ['salads', 'Salads'],   // r72
+                     ['sides', 'Sides'], ['desserts', 'Desserts'], ['brunch', 'Brunch'], ['drinks', 'Drinks']];
+// r72: on a restaurant's own website, its own names for the parts of its menu (site.js labels: "Aperitivos", "Tacos y Más")
+function partLabel(k, dflt){
+  const L = window.HF_SITE && HF_SITE.labels;
+  return L && L[k] && RESTAURANT && String(RESTAURANT.id) === String(HF_SITE.id) ? L[k] : dflt;
+}
+// r72 (migration 49): which menu a dish is on — 'main' (and in the Happy Hour too with a Happy Hour price), 'brunch'
+// (only on the Brunch) or 'happy-hour' (only in the Happy Hour)
+const onMenuRow = d => !d.menu || d.menu === 'main';
+const inHHRow = d => d.menu === 'happy-hour' || (onMenuRow(d) && d.happy_hour_price != null);
+const onBrunchRow = d => d.menu === 'brunch' || (dishKeyOf(d) === 'brunch' && onMenuRow(d));
 // r36 (Sebastian, 16 Oct, option B): "Change the order" beside a group's name puts that group in order mode:
 // each dish a short card with ☰; hold ☰ and drag the dish where it goes; "Done" saves. The menu shows each
 // part in that order (the fish before the steak).
 const dishKeyOf = d => String(d.restaurant_category || '').trim().toLowerCase();
 // r40 (Sebastian, 19 Oct 22:14: "separate drinks and food"): the food in its parts, the drinks in theirs — Wines,
 // Cocktails, Beers, Spirits (gin, whiskey, tequila, vodka, rum, other) — as the menu's drinks' carousel shows them.
-const DRINK_GROUPS = [['drinks:wines', 'Wines', ['wine']], ['drinks:cocktails', 'Cocktails', ['cocktail']], ['drinks:frozen', 'Frozen Drinks', ['frozen']], ['drinks:beers', 'Beers', ['beer']],
+const DRINK_GROUPS = [['drinks:wines', 'Wines', ['wine']], ['drinks:cocktails', 'Cocktails', ['cocktail']], ['drinks:classics', 'Classic Cocktails', ['classic']], ['drinks:frozen', 'Frozen Drinks', ['frozen']], ['drinks:beers', 'Beers', ['beer']],
                       ['drinks:spirits', 'Spirits', ['gin', 'whiskey', 'tequila', 'vodka', 'rum', 'spirit']], ['drinks:shots', 'Shots', ['shot']],
                       ['drinks:party', 'Party Drinks', ['party']]];   // r40: Shots; r61: Frozen, Party Drinks
 const SPIRIT_ORDER = ['gin', 'whiskey', 'tequila', 'vodka', 'rum', 'spirit'];
@@ -2122,14 +2248,14 @@ function menuGroups(rows){
   const label = k => k ? k.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : 'Other';
   const extra = [...new Set(rows.map(dishKeyOf).filter(k => known.indexOf(k) < 0))];
   const food = DISH_GROUPS.filter(g => g[0] !== 'drinks').concat(extra.map(k => [k, label(k)]))
-    .map(g => ({ key:g[0], label:g[1], side:'food', list:rows.filter(d => dishKeyOf(d) === g[0]) }));
+    .map(g => ({ key:g[0], label:partLabel(g[0], g[1]), side:'food', list:rows.filter(d => dishKeyOf(d) === g[0]) }));
   const drinks = rows.filter(isDrinkRow);
   const kinds = [].concat(...DRINK_GROUPS.map(g => g[2]));
-  const dg = DRINK_GROUPS.map(g => ({ key:g[0], label:g[1], side:'drinks',
+  const dg = DRINK_GROUPS.map(g => ({ key:g[0], label:partLabel(g[0].slice(7), g[1]), side:'drinks',
       list:drinks.map((d, i) => ({ d, i })).filter(x => g[2].indexOf(x.d.drink_kind) >= 0)
                  .sort((a, b) => (g[0] === 'drinks:spirits' ? SPIRIT_ORDER.indexOf(a.d.drink_kind) - SPIRIT_ORDER.indexOf(b.d.drink_kind) : 0) || a.i - b.i)
                  .map(x => x.d) }))
-    .concat([{ key:'drinks:other', label:'Other drinks', side:'drinks', list:drinks.filter(d => kinds.indexOf(d.drink_kind) < 0) }]);
+    .concat([{ key:'drinks:other', label:partLabel('drinks-other', 'Other drinks'), side:'drinks', list:drinks.filter(d => kinds.indexOf(d.drink_kind) < 0) }]);
   return { food:food.filter(g => g.list.length), drinks:dg.filter(g => g.list.length) };
 }
 function groupOf(key){ const g = menuGroups(DISHES_ROWS); return g.food.concat(g.drinks).find(x => x.key === key) || null; }
@@ -2233,9 +2359,11 @@ function mgFoldTap(key){
 // and drag it to its place (the arrow keys too); Done saves. A cave taken off the menu shows dimmed here.
 const CAVE_LABEL = { 'chefs-pick':"Chef's Pick", starters:'Appetizers', appetizers:'Appetizers', entree:'Entrées', salads:'Salads', sides:'Sides', desserts:'Desserts',
   drinks:'Drinks', 'top-starters':'Top Rated Appetizers', 'top-entree':'Top Rated Entrées', 'top-salads':'Top Rated Salads', 'bartenders-pick':"Bartender's Pick",
-  wines:'Wines', cocktails:'Cocktails', frozen:'Frozen Drinks', beers:'Beers', spirits:'Spirits', shots:'Shots', party:'Party Drinks', 'drinks-other':'More Drinks', 'top-drinks':'Top Rated Drinks', 'happy-hour':'Happy Hour' };
+  wines:'Wines', cocktails:'Cocktails', frozen:'Frozen Drinks', beers:'Beers', spirits:'Spirits', shots:'Shots', party:'Party Drinks', 'drinks-other':'More Drinks', 'top-drinks':'Top Rated Drinks', 'happy-hour':'Happy Hour',
+  sandwiches:'Burgers & Sandwiches', tacos:'Tacos & More', classics:'Classic Cocktails' };   // r72
 const CAVE_EMOJI = { 'chefs-pick':'👨‍🍳', drinks:'🍸', 'bartenders-pick':'🍸', 'happy-hour':'🍻', 'top-starters':'⭐', 'top-entree':'⭐', 'top-salads':'⭐', 'top-drinks':'⭐' };
-const CAVE_HIDEABLE = ['starters', 'entree', 'salads', 'sides', 'desserts', 'wines', 'cocktails', 'frozen', 'beers', 'spirits', 'shots', 'party', 'drinks-other'];
+const CAVE_HIDEABLE = ['starters', 'entree', 'sandwiches', 'tacos', 'salads', 'sides', 'desserts', 'wines', 'cocktails', 'classics', 'frozen', 'beers', 'spirits', 'shots', 'party', 'drinks-other'];   // r72: sandwiches, tacos, classics
+const caveLabel = k => k.indexOf('top-') === 0 ? (partLabel(k.slice(4), null) ? 'Top Rated · '+partLabel(k.slice(4), null) : (CAVE_LABEL[k] || k)) : partLabel(k, CAVE_LABEL[k] || k);
 let CAVE_ORDER = { food:[], drinks:[] };               // what the manager saved (empty: the menu's own order)
 let CAVE_HIDDEN = [];                                   // the caves taken off the menu
 let CO_READY = false;                                   // migration 27 is in: the order and the switches can change
@@ -2244,28 +2372,39 @@ let CO = CO_IDLE();
 let CS = { busy:false };
 const caveKeyOfGroup = k => k === 'drinks:other' ? 'drinks-other' : k.indexOf('drinks:') === 0 ? k.slice(7) : k;
 function caveRank(order, groupKey){ const i = order.indexOf(caveKeyOfGroup(groupKey)); return i < 0 ? 999 : i; }
+const CAVE_AFTER = { sandwiches:'entree', tacos:'sandwiches', classics:'cocktails' };   // r72
 function cavesFor(side){
   const top = (TR && TR.top) || {};
   let base;
   if(side === 'drinks'){
-    const drinks = DISHES_ROWS.filter(d => isDrinkRow(d) && !d.is_hidden), has = l => drinks.some(d => l.indexOf(d.drink_kind) >= 0);
+    const drinks = DISHES_ROWS.filter(d => isDrinkRow(d) && !d.is_hidden && onMenuRow(d)), has = l => drinks.some(d => l.indexOf(d.drink_kind) >= 0);
     base = [].concat(drinks.some(d => d.is_bartenders_pick) ? ['bartenders-pick'] : [],
-      drinks.some(d => d.happy_hour_price != null) ? ['happy-hour'] : [],          // r58
+      DISHES_ROWS.some(d => isDrinkRow(d) && !d.is_hidden && inHHRow(d)) ? ['happy-hour'] : [],          // r58; r72: and the drinks only in the Happy Hour
       DRINK_GROUPS.filter(g => has(g[2])).map(g => g[0].slice(7)),
       drinks.some(d => [].concat(...DRINK_GROUPS.map(g => g[2])).indexOf(d.drink_kind) < 0) ? ['drinks-other'] : [],
       top.drinks > 0 ? ['top-drinks'] : []);
   } else {
-    base = ['chefs-pick', 'starters', 'entree', 'salads', 'sides', 'desserts']   // 23 Nov: no Drinks door in the food's carousel
+    const any = k => DISHES_ROWS.some(d => dishKeyOf(d) === k && !d.is_hidden && onMenuRow(d));      // r72: only a menu that has them
+    base = ['chefs-pick', 'starters', 'entree', 'sandwiches', 'tacos', 'salads', 'sides', 'desserts']   // 23 Nov: no Drinks door in the food's carousel
+      .filter(k => (k !== 'sandwiches' && k !== 'tacos') || any(k))
       .concat(['starters', 'entree', 'salads'].filter(k => top[k] > 0).map(k => 'top-'+k));
   }
   const saved = (CAVE_ORDER[side] || []).filter(k => base.indexOf(k) >= 0);
-  return saved.concat(base.filter(k => saved.indexOf(k) < 0));
+  // as the menu does (menu.html caveOrderApply): a new part not placed yet goes after the one it follows on the menu
+  const all = saved.slice();
+  base.forEach(k => {
+    if(all.indexOf(k) >= 0) return;
+    let a = CAVE_AFTER[k], at = -1;
+    while(a && at < 0){ at = all.indexOf(a); a = CAVE_AFTER[a]; }
+    if(saved.length && at >= 0) all.splice(at + 1, 0, k); else all.push(k);
+  });
+  return all;
 }
 function caveFirstDish(k){
   const rows = DISHES_ROWS.filter(d => !d.is_hidden);
   if(k === 'chefs-pick') return rows.find(d => d.is_chefs_pick) || null;
   if(k === 'bartenders-pick') return rows.find(d => d.is_bartenders_pick) || null;
-  if(k === 'happy-hour'){ const hh = rows.filter(d => isDrinkRow(d) && d.happy_hour_price != null); return hh.find(d => d.image || d.image_open) || hh[0] || null; }   // r58
+  if(k === 'happy-hour'){ const hh = rows.filter(d => isDrinkRow(d) && inHHRow(d)); return hh.find(d => d.image || d.image_open) || hh[0] || null; }   // r58
   if(k === 'drinks'){ const c = cavesFor('drinks').find(x => CAVE_HIDDEN.indexOf(x) < 0 && x.indexOf('top-') < 0); return c ? caveFirstDish(c) : rows.find(isDrinkRow) || null; }
   if(k.indexOf('top-') === 0) return null;
   const g = groupOf(k === 'drinks-other' ? 'drinks:other' : DRINK_GROUPS.some(x => x[0] === 'drinks:'+k) ? 'drinks:'+k : k);
@@ -2288,7 +2427,7 @@ function caveStripHtml(side){
     + (CO.error ? '<div class="co-err" id="co-err">'+esc(CO.error)+'</div>' : '')
     + (!CO_READY && TR.loaded ? '<div class="co-hint">Changing the order and hiding a cave are not set up yet: Seb\'s Analytics has to run migration 27.</div>' : '')
     + '<div class="co-strip" id="co-strip">' + keys.map((k, i) => {
-        const off = CAVE_HIDDEN.indexOf(k) >= 0, top = k.indexOf('top-') === 0, label = CAVE_LABEL[k] || k;
+        const off = CAVE_HIDDEN.indexOf(k) >= 0, top = k.indexOf('top-') === 0, label = caveLabel(k);
         return '<div class="co-arch'+(off ? ' off' : '')+'" data-k="'+esc(k)+'"'
           + (editing ? ' tabindex="0" role="button" aria-label="'+esc(label)+', place '+(i + 1)+' of '+keys.length+' (drag left or right, or the arrow keys)" onpointerdown="coDown(event)" onkeydown="coKey(event,'+i+')"' : '')
           + '><div class="co-arch-in"><div class="co-arch-title">'+(top ? '<span>Top Rated</span>'+esc(label.replace(/^Top Rated /, '')) : esc(label))+'</div>'
@@ -2591,7 +2730,8 @@ function dishCard(d){
     .concat(d.is_hidden ? '<span class="m-flag hid">Hidden</span>' : [])
     .concat(d.is_chefs_pick ? '<span class="m-flag pick">Chef\'s Pick</span>' : [])
     .concat(d.is_bartenders_pick ? '<span class="m-flag pick">Bartender\'s Pick</span>' : [])
-    .concat(isDrinkRow(d) && d.happy_hour_price != null ? '<span class="m-flag hh">Happy Hour '+esc(hhMoney(d.happy_hour_price))+'</span>' : [])   // r58
+    .concat(d.happy_hour_price != null && onMenuRow(d) ? '<span class="m-flag hh">Happy Hour '+esc(hhMoney(d.happy_hour_price))+'</span>' : [])   // r58; r72: the food too
+    .concat(d.menu === 'brunch' ? '<span class="m-flag hh">Brunch only</span>' : d.menu === 'happy-hour' ? '<span class="m-flag hh">Happy Hour only</span>' : [])   // r72
     // Visible from the list, because a dish with no allergens declared is the
     // one that needs attention.
     .concat(allergenCount(d) === 0 ? '<span class="m-flag sold">No allergens set</span>' : []);
@@ -2641,11 +2781,29 @@ function drinkWays(d){ return !isDrinkRow(d) ? null : d.drink_kind === 'wine' ? 
 // drinks' menu, at that price; empty = not in the Happy Hour.
 function hhMoney(v){ const n = Number(v); return '$'+(Number.isInteger(n) ? n : n.toFixed(2)); }
 function hhField(d){
-  if(!isDrinkRow(d)) return '';
+  if(!onMenuRow(d)) return '';                                   // r72: a dish only on the Brunch or only in the Happy Hour has one price
+  if(!isDrinkRow(d) && !MENUS_READY) return '';                  // r72: the food's Happy Hour price comes with migration 49
   if(!HH_READY) return '<div class="pk-note" style="margin:-.4rem 0 .9rem;">Happy Hour prices are not set up yet: Seb\'s Analytics has to run migration 42.</div>';
   return '<div class="m-field hh-field"><label class="m-field-label" for="f-'+d.id+'-happy_hour_price">Happy Hour price</label>'
     + '<span class="pz-in hh-in">$<input class="m-input" id="f-'+d.id+'-happy_hour_price" type="number" step="0.01" min="0" max="10000" inputmode="decimal" value="'+esc(d.happy_hour_price==null?'':d.happy_hour_price)+'" oninput="dirty('+d.id+',\'happy_hour_price\')" placeholder="—"></span>'
-    + '<div class="pk-note">With a Happy Hour price, this drink is in the Happy Hour on the menu, at that price. Leave it empty if it is not in the Happy Hour.</div></div>';
+    + '<div class="pk-note">With a Happy Hour price, this '+(isDrinkRow(d) ? 'drink' : 'dish')+' is in the Happy Hour on the menu, at that price. Leave it empty if it is not in the Happy Hour.</div></div>';
+}
+// r72 (26 Nov 2026, Sebastian: "three different menus … Menu, Brunch Menu and Happy Hour Menu"): which menu the dish is on.
+// Each choice saves at once, like the kind of drink.
+const MENU_CHOICES = [['main', 'Menu'], ['brunch', 'Brunch only'], ['happy-hour', 'Happy Hour only']];
+function menuField(d){
+  if(!MENUS_READY) return '';
+  const m = d.menu || 'main';
+  const pill = c => '<button type="button" class="pk-pill'+(m === c[0] ? ' on' : '')+'" aria-pressed="'+(m === c[0])+'" onclick="setMenu('+d.id+',\''+c[0]+'\')">'+c[1]+'</button>';
+  const note = m === 'brunch' ? 'Only on the Brunch tab of the menu, at its price.'
+    : m === 'happy-hour' ? 'Only on the Happy Hour tab of the menu. Its price is the Happy Hour price.'
+    : 'On the menu'+(d.happy_hour_price != null ? ', and in the Happy Hour at its Happy Hour price.' : '. With a Happy Hour price it is in the Happy Hour too.');
+  return '<div class="m-field" id="menu-'+d.id+'"><div class="m-field-label">Which menu</div><div class="pk-seg">'+MENU_CHOICES.map(pill).join('')+'</div>'
+    + '<div class="pk-note">'+esc(note)+'</div></div>';
+}
+async function setMenu(id, menu){
+  const d = rowFor(id); if(!d || (d.menu || 'main') === menu) return;
+  await save(id, { menu });
 }
 function priceFields(d, f){
   return priceFieldsBase(d, f) + hhField(d);
@@ -2672,6 +2830,7 @@ function textFields(d){
   };
   const drink = isDrinkRow(d);
   return f('name', drink ? 'Drink name' : 'Dish name', d.name, 'text')
+    + menuField(d)                                                  // r72
     + (drink ? kindField(d) : '')
     + priceFields(d, f)
     + f('description','Short description',d.description,'area')
@@ -2689,7 +2848,7 @@ function textFields(d){
 // and the menu shows it in that cave of the drinks' carousel. A dish's pairings are chosen from the drinks on the
 // menu, as photos in a row you slide (option B): the Sommelier's Recommendation from the wines, the Suggested
 // Cocktail from the cocktails; "None" leaves it empty. Each choice saves at once, like the switches.
-const DRINK_KIND_LABEL = { wine:'Wine', cocktail:'Cocktail', frozen:'Frozen', beer:'Beer', shot:'Shot', party:'Party Drink', gin:'Gin', whiskey:'Whiskey', tequila:'Tequila', vodka:'Vodka', rum:'Rum', spirit:'Other spirit' };
+const DRINK_KIND_LABEL = { wine:'Wine', cocktail:'Cocktail', classic:'Classic', frozen:'Frozen', beer:'Beer', shot:'Shot', party:'Party Drink', gin:'Gin', whiskey:'Whiskey', tequila:'Tequila', vodka:'Vodka', rum:'Rum', spirit:'Other spirit' };
 const SPIRITS = [['gin','Gin'],['whiskey','Whiskey'],['tequila','Tequila'],['vodka','Vodka'],['rum','Rum'],['spirit','Other']];
 function isDrinkRow(d){ return dishKeyOf(d) === 'drinks'; }
 function isSpiritKind(k){ return SPIRITS.some(s => s[0] === k); }
@@ -2699,16 +2858,16 @@ function dishMeta(d){
     : d.price == null || d.price === '' ? 'No price yet' : '$'+Number(d.price).toFixed(2);
   if(isDrinkRow(d)) return price+' &middot; '+(d.drink_kind ? (isSpiritKind(d.drink_kind) && d.drink_kind !== 'spirit' ? 'Spirit · ' : '')+esc(DRINK_KIND_LABEL[d.drink_kind]||d.drink_kind) : 'drink');
   const g = DISH_GROUPS.find(x => x[0] === dishKeyOf(d));                   // r40: "Appetizers", not "starters"
-  return price+' &middot; '+esc(g ? g[1] : (d.restaurant_category||''));
+  return price+' &middot; '+esc(g ? partLabel(g[0], g[1]) : (d.restaurant_category||''));   // r72: "Tacos y Más" on Havana's
 }
 function kindField(d){
   if(!DRINKS_READY) return '<div class="m-field"><div class="m-field-label">Kind of drink</div><div class="pk-note">Not set up yet: Seb\'s Analytics has to run migration 26.</div></div>';
   const k = d.drink_kind || '', spirit = isSpiritKind(k);
   const pill = (val, label, on) => '<button type="button" class="pk-pill'+(on?' on':'')+'" aria-pressed="'+(on?'true':'false')+'" onclick="setKind('+d.id+',\''+val+'\')">'+label+'</button>';
   return '<div class="m-field" id="kind-'+d.id+'"><div class="m-field-label">Kind of drink</div>'
-    + '<div class="pk-seg">'+pill('wine','Wine',k==='wine')+pill('cocktail','Cocktail',k==='cocktail')+pill('frozen','Frozen',k==='frozen')+pill('beer','Beer',k==='beer')+(PRICES_READY||k==='shot'?pill('shot','Shot',k==='shot'):'')+pill('party','Party Drink',k==='party')+pill(spirit?k:'spirit','Spirit',spirit)+'</div>'
+    + '<div class="pk-seg">'+pill('wine','Wine',k==='wine')+pill('cocktail','Cocktail',k==='cocktail')+(MENUS_READY||k==='classic'?pill('classic',esc(partLabel('classics','Classic')),k==='classic'):'')+pill('frozen','Frozen',k==='frozen')+pill('beer','Beer',k==='beer')+(PRICES_READY||k==='shot'?pill('shot','Shot',k==='shot'):'')+pill('party','Party Drink',k==='party')+pill(spirit?k:'spirit','Spirit',spirit)+'</div>'
     + (spirit ? '<div class="pk-seg sub">'+SPIRITS.map(s => pill(s[0], s[1], k===s[0])).join('')+'</div>' : '')
-    + '<div class="pk-note">'+(k ? 'The menu shows it with the '+(spirit?'spirits':k==='frozen'?'frozen drinks':DRINK_KIND_LABEL[k].toLowerCase()+'s')+'.' : 'Choose one: the menu shows each drink under its kind.')+'</div></div>';
+    + '<div class="pk-note">'+(k ? 'The menu shows it with the '+(spirit?'spirits':k==='frozen'?'frozen drinks':k==='classic'?esc(partLabel('classics','classic cocktails')):DRINK_KIND_LABEL[k].toLowerCase()+'s')+'.' : 'Choose one: the menu shows each drink under its kind.')+'</div></div>';
 }
 async function setKind(id, kind){
   const d = rowFor(id); if(!d || d.drink_kind === kind) return;
@@ -3097,7 +3256,7 @@ async function scLoad(quiet){
     const [w, m, k] = await Promise.all([ rvApi({ action:'staff_sched_week', week: want || undefined }), rvApi({ action:'staff_sched_mine' }),
       rvApi({ action:'staff_clock_code' }).catch(e => e.status === 401 ? Promise.reject(e) : null) ]);      // r71: null before migration 48
     if(!RESTAURANT || RESTAURANT.id !== rid) return;
-    SC.data = w; SC.mine = m; SC.clock = k; SC.err = null; SC.week = w.week.start;
+    SC.data = w; SC.mine = m; SC.clock = k; SC.err = null; SC.week = w.week.start; ckHeadSet(k);   // ckHeadSet: the running clock too
     if(!SC.mode) SC.mode = w.canBuild ? 'week' : 'mine';
     if(!w.canBuild && SC.mode === 'week') SC.mode = 'everyone';
     if(w.canBuild && SC.mode === 'everyone') SC.mode = 'week';
@@ -3522,7 +3681,7 @@ function positionFrom(p, key){
 // or me can clock someone out anytime"; "Add the option that let someone have the option for clock in others"; "download
 // an excel document with the information of the hours". The server decides everything (api/_lib/clock.js).
 const CK = { timer:0, codeTimer:0, codeUntil:0, lastToken:null, board:null, boardErr:null, loading:false, hours:null, range:'this',
-             from:null, to:null, scanSeq:0, fix:null };
+             from:null, to:null, scanSeq:0, fix:null, head:null, skew:0, ticker:0 };   // r72: skew = server − phone (ms)   // r72: head = the Signed-in card's clock { rid, at, K }
 const CK_SHEET = 'My clock-in code';
 const CK_QR = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><path d="M14 14h3v3M21 14v.01M17 21h4v-3M14 18v3"/></svg>';
 function ckPowers(){ return (SC.clock && SC.clock.powers) || { scan:false, board:false }; }
@@ -3536,6 +3695,7 @@ function ckPill(name){
 function ckMin(m){ m = Math.max(0, Math.round(m)); return m < 60 ? m+' min' : Math.floor(m/60)+' h'+(m%60 ? ' '+(m%60)+' min' : ''); }
 async function ckReload(){
   try{ SC.clock = await rvApi({ action:'staff_clock_code' }); }catch(e){ if(e.status === 409) SC.clock = null; }
+  ckHeadSet(SC.clock);
   if(TAB === 'team' && teamView() === 'schedule') scPaint();
 }
 
@@ -3545,8 +3705,8 @@ function ckCardHtml(){
   if(!K || !K.me) return '';
   if(K.open){
     return '<div class="m-card ck-card in"><div class="ck-top"><span class="ck-dot" aria-hidden="true"></span><div>'
-      + '<div class="m-eyebrow" style="margin:0;">Clocked in</div><div class="ck-big">Since '+esc(K.open.inWords)+'</div>'
-      + '<div class="m-sub" style="margin:0;">'+esc(K.open.day)+' · '+K.open.hours+' h so far'+(K.shift ? ' · shift '+esc(K.shift.fromWords+' – '+K.shift.toWords) : '')+'</div></div></div>'
+      + '<div class="m-eyebrow" style="margin:0;">Clocked in</div><div class="ck-big ck-timer">'+ckRunHtml(K.open.inAt)+'</div>'
+      + '<div class="m-sub" style="margin:0;">Since '+esc(K.open.inWords)+' · '+esc(K.open.day)+(K.shift ? ' · shift '+esc(K.shift.fromWords+' – '+K.shift.toWords) : '')+'</div></div></div>'
       + '<div class="sc-btns one"><button type="button" class="mp-opt main" onclick="ckOutMeOpen()">Clock out</button></div></div>';
   }
   return '<div class="m-card ck-card"><div class="ck-top"><span class="ck-ic" aria-hidden="true">'+CK_QR+'</span><div>'
@@ -3575,7 +3735,7 @@ async function ckCodeTick(){
   try{
     const K = await rvApi({ action:'staff_clock_code' });
     if(!box()) return;
-    SC.clock = K;
+    SC.clock = K; ckHeadSet(K);
     if(K.open){
       if(navigator.vibrate) try{ navigator.vibrate([40, 60, 40]); }catch(e){}
       box().innerHTML = '<div class="ck-ok"><span class="ck-check" aria-hidden="true">✓</span><div class="mp-sheet-t">You’re in</div><div class="mp-sheet-s">Since '+esc(K.open.inWords)+'</div></div>';
@@ -3597,8 +3757,9 @@ async function ckCodeTick(){
 }
 
 // ── clocking out ──
+function ckMine(){ const H = CK.head; return (H && RESTAURANT && H.rid === RESTAURANT.id && H.K) || SC.clock; }
 function ckOutMeOpen(){
-  const K = SC.clock; if(!K || !K.open) return;
+  const K = ckMine(); if(!K || !K.open) return;
   scSheet('<div class="mp-sheet-t">Clock out now?</div><div class="mp-sheet-s">In since '+esc(K.open.inWords)+' · '+K.open.hours+' h</div>'
     + '<div class="mp-opts"><button type="button" class="mp-opt main" id="ck-out-go" onclick="ckOutGo(null)">Clock out</button><button type="button" class="mp-opt quiet" onclick="scCloseSheet()">Cancel</button></div>', 'Clock out');
 }
@@ -3667,7 +3828,7 @@ async function ckBoardLoad(){
   if(CK.loading || !RESTAURANT) return;
   CK.loading = true;
   const rid = RESTAURANT.id;
-  try{ const B = await rvApi({ action:'staff_clock_board' }); if(RESTAURANT && RESTAURANT.id === rid){ CK.board = B; CK.boardErr = null; } }
+  try{ const B = await rvApi({ action:'staff_clock_board' }); if(RESTAURANT && RESTAURANT.id === rid){ CK.board = B; CK.boardErr = null; ckSkew(B); ckTickStart(); } }
   catch(e){ if(e.status !== 401) CK.boardErr = e.message; }
   CK.loading = false;
   if(TAB === 'team' && teamView() === 'schedule' && SC.mode === 'in' && !SC.sheet) scPaint();
@@ -3698,7 +3859,7 @@ function ckBoardHtml(){
     + (P.fix ? '<button type="button" class="sc-mini" onclick="ckFixOpen('+x.clockId+')">Fix</button>' : '')+'</span>';
   const sec = (title, list, row) => list.length ? '<div class="m-card sc-list"><div class="m-eyebrow">'+title+' · '+list.length+'</div>'+list.map(row).join('')+'</div>' : '';
   h += sec('In now', B.in, x => '<div class="sc-li ck-li"><span><b>'+esc(x.name)+'</b> '+ckPill(x.position)
-      + '<small>In since '+esc(x.inWords)+(x.sinceDay ? ' ('+esc(x.sinceDay)+')' : '')+' · '+x.hours+' h'+(x.shift ? ' · shift '+esc(x.shift) : '')+'</small>'
+      + '<small>In since '+esc(x.inWords)+(x.sinceDay ? ' ('+esc(x.sinceDay)+')' : '')+' · '+(x.inAt ? '<b class="ck-run-b">'+ckRunHtml(x.inAt)+'</b>' : x.hours+' h')+(x.shift ? ' · shift '+esc(x.shift) : '')+'</small>'
       + (x.tooLong ? '<small class="ck-warn">In for more than 24 hours: fix the time.</small>' : x.overMinutes >= 15 ? '<small class="ck-warn">'+ckMin(x.overMinutes)+' past the shift</small>' : '')
       + '</span>'+acts(x)+'</div>');
   h += sec('Late', B.late, x => '<div class="sc-li ck-li"><span><b>'+esc(x.name)+'</b> '+ckPill(x.position)
@@ -3845,6 +4006,38 @@ async function ckXlsx(){
     showToast('Downloaded: '+out.filename);
   }catch(e){ if(e.status !== 401) showToast(e.message); }
   if(b){ b.disabled = false; b.textContent = 'Download Excel'; }
+}
+
+// ── r72: the clock in the Signed-in card (Sebastian, 26 Nov: "add the check in here, for the crew members" → "I meant
+// clock in to work"). Everyone on the team sees it (crew, managers, owners): "Clock in" opens their code; once in,
+// "In · 4:52 PM" opens Clock out. Not for Seb (not on a team), and not before migration 48.
+function ckHeadHtml(){
+  const H = CK.head, K = H && RESTAURANT && H.rid === RESTAURANT.id ? H.K : null;
+  if(!K || !K.me) return '<span id="m-ck" class="m-ck-slot"></span>';
+  if(K.open) return '<span id="m-ck" class="m-ck-slot"><button type="button" class="m-ck in" onclick="ckOutMeOpen()" aria-label="Clocked in since '+esc(K.open.inWords)+'. Tap to clock out">'
+    + '<span class="m-ck-dot" aria-hidden="true"></span><span class="m-ck-t">In · '+ckRunHtml(K.open.inAt)+'</span></button></span>';
+  return '<span id="m-ck" class="m-ck-slot"><button type="button" class="m-ck" onclick="ckCodeOpen()" aria-label="Clock in: show my code">'+CK_QR+'<span class="m-ck-t">Clock in</span></button></span>';
+}
+function ckHeadPaint(){ const el = document.getElementById('m-ck'); if(el) el.outerHTML = ckHeadHtml(); }
+function ckHeadSet(K){ if(!RESTAURANT) return; ckSkew(K); CK.head = { rid: RESTAURANT.id, at: Date.now(), K: K || null }; ckHeadPaint(); ckTickStart(); }
+
+// r72 (Sebastian, 26 Nov 17:57: "set as well a clock running, counting the time people has been working"): every
+// <span class="ck-run" data-since="…"> shows h:mm:ss since then, by the server's clock (the phone's may be off).
+function ckSkew(K){ if(K && K.now){ const s = Date.parse(K.now) - Date.now(); if(Number.isFinite(s)) CK.skew = s; } }
+function ckRunText(since){
+  const ms = Math.max(0, Date.now() + (CK.skew || 0) - Date.parse(since)), t = Math.floor(ms / 1000);
+  return Math.floor(t / 3600) + ':' + String(Math.floor(t / 60) % 60).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+}
+function ckRunHtml(since){ return since ? '<span class="ck-run" data-since="'+esc(since)+'">'+ckRunText(since)+'</span>' : ''; }
+function ckTick(){ document.querySelectorAll('.ck-run[data-since]').forEach(el => { const t = ckRunText(el.dataset.since); if(el.textContent !== t) el.textContent = t; }); }
+function ckTickStart(){ if(!CK.ticker) CK.ticker = setInterval(function(){ if(document.visibilityState === 'visible') ckTick(); }, 1000); }
+async function ckHeadLoad(force){
+  if(!RESTAURANT || !ACCESS) return;
+  const H = CK.head;
+  if(!force && H && H.rid === RESTAURANT.id && Date.now() - H.at < 60000) return;
+  const rid = RESTAURANT.id;
+  try{ const K = await rvApi({ action:'staff_clock_code' }); if(RESTAURANT && RESTAURANT.id === rid) ckHeadSet(K); }
+  catch(e){ if(e.status === 409 && RESTAURANT && RESTAURANT.id === rid) ckHeadSet(null); }
 }
 
 // ── People: letting someone clock the others in (crew; managers and owners clock people in already) ──
@@ -5468,8 +5661,10 @@ async function rvGradeSave(btn){
 // when its link is filled in; everyone sees the same ones, with no reward for anything. The server tidies
 // what is pasted ("@thehungryfork", a link without https…) and says in words when one doesn't look right
 // (api/_lib/social.js). Managers and owners change them; crew see them.
-const SO_KINDS = [['instagram','Instagram','instagram.com/thehungryfork or @thehungryfork'], ['tiktok','TikTok','tiktok.com/@thehungryfork or @thehungryfork'],
-                  ['facebook','Facebook','facebook.com/thehungryfork'], ['google','Google (your Google Maps link)','On Google Maps: your restaurant → Share → copy the link']];
+// r72 (27 Nov): the examples use this website's restaurant's own name (Havana's said @thehungryfork)
+const SO_ME = (window.HF_SITE && HF_SITE.handle) || 'thehungryfork';
+const SO_KINDS = [['instagram','Instagram','instagram.com/'+SO_ME+' or @'+SO_ME], ['tiktok','TikTok','tiktok.com/@'+SO_ME+' or @'+SO_ME],
+                  ['facebook','Facebook','facebook.com/'+SO_ME], ['google','Google (your Google Maps link)','On Google Maps: your restaurant → Share → copy the link']];
 function rvSocialHtml(S){
   const G = S.social, edit = S.canEdit;
   if(!G) return '';
@@ -9130,9 +9325,10 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && MSG.o
 //   · Reply (the same four-turn conversation as on the menu: api/review-reply.js) and Open dish.
 // Managers and owners (crew do not see this tab). Moderation comes in r53.
 // ════════════════════════════════════════════════════════════════════════════
-const RW_FOOD = [['starters','Appetizers'], ['entree','Entrées'], ['salads','Salads'], ['sides','Sides'], ['desserts','Desserts']];
-const RW_DRINK = [['wine','Wines',['wine']], ['cocktail','Cocktails',['cocktail']], ['frozen','Frozen Drinks',['frozen']], ['beer','Beers',['beer']],
+const RW_FOOD = [['starters','Appetizers'], ['entree','Entrées'], ['sandwiches','Burgers & Sandwiches'], ['tacos','Tacos & More'], ['salads','Salads'], ['sides','Sides'], ['desserts','Desserts'], ['brunch','Brunch']];   // r72
+const RW_DRINK = [['wine','Wines',['wine']], ['cocktail','Cocktails',['cocktail']], ['classic','Classic Cocktails',['classic']], ['frozen','Frozen Drinks',['frozen']], ['beer','Beers',['beer']],
                   ['spirit','Spirits',['gin','whiskey','tequila','vodka','rum','spirit']], ['shot','Shots',['shot']], ['party','Party Drinks',['party']]];   // r61
+const RW_CAVE = { wine:'wines', cocktail:'cocktails', classic:'classics', frozen:'frozen', beer:'beers', spirit:'spirits', shot:'shots', party:'party' };   // r72
 const RW_STEP = 40;
 const RW_KIND_WORDS = { dish:'Dishes', drink:'Drinks', room:'Restaurant' };
 let RW = rwFresh(null);
@@ -9561,8 +9757,9 @@ function rwFiltersHtml(){
     + '</div>';
   // the dishes and the drinks, by their menu category
   if(f.kinds.dish || f.kinds.drink){
-    if(f.kinds.dish) h += rwGroupHtml(f, 'dish', 'Dishes', RW_FOOD.concat([['other','More dishes']]), false);
-    if(f.kinds.drink) h += rwGroupHtml(f, 'drink', 'Drinks', RW_DRINK.map(x => [x[0], x[1]]).concat([['other','More drinks']]), true);
+    // r72: the restaurant's own names for its parts (site.js labels)
+    if(f.kinds.dish) h += rwGroupHtml(f, 'dish', 'Dishes', RW_FOOD.map(x => [x[0], partLabel(x[0], x[1])]).concat([['other','More dishes']]), false);
+    if(f.kinds.drink) h += rwGroupHtml(f, 'drink', 'Drinks', RW_DRINK.map(x => [x[0], partLabel(RW_CAVE[x[0]] || x[0], x[1])]).concat([['other','More drinks']]), true);
   }else{
     h += '<div class="rw-pg" style="opacity:.45">Dishes · Drinks</div><div class="rw-note" id="rw-room-note">Restaurant comments are about the service and the place, not one dish. Choose <b>Dishes</b> or <b>Drinks</b> above to pick dishes or drinks.</div>';
   }

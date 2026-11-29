@@ -41,10 +41,14 @@
       address: '45 Stone Street, New York, NY 10004',
       phone: '(212) 785-5400', tel: '+12127855400',
       instagram: 'https://www.instagram.com/havanasocialnyc/',
+      handle: 'havanasocialnyc',   // r72: its name on Instagram and TikTok (the examples in Manager → Settings → Social media)
+      domain: 'havana-social.vercel.app',   // r72: its website, in the Privacy Policy and the Terms (until havanasocialnyc.com moves here)
       lat: 40.70433, lng: -74.01055,
       // The parts of the menu, in Havana's own words (the keys stay the system's)
       labels: { starters: 'Aperitivos', entree: 'Platos Fuertes', salads: 'Ensaladas', sides: 'Algo Más',
-                desserts: 'Postres', drinks: 'Bebidas', cocktails: 'Cócteles', frozen: 'Frozen', beers: 'Cervezas', 'drinks-other': 'Sin Alcohol', party: 'Party Drinks' },   // r61: Frozen, Party Drinks   // r58: the aguas frescas, the N/A beer, Jarritos
+                desserts: 'Postres', drinks: 'Bebidas', cocktails: 'Cócteles', frozen: 'Frozen Cócteles', beers: 'Cervezas', 'drinks-other': 'Sin Alcohol', party: 'Party Drinks',   // r61: Frozen, Party Drinks   // r58: the aguas frescas, the N/A beer, Jarritos
+                sandwiches: 'Hamburguesas y Sandwiches', tacos: 'Tacos y Más', classics: 'Los Clásicos',   // r72 (26 Nov: his printed menu)
+                brunch: 'Brunch', 'brunch-drinks': 'Bottomless' },
       words: [
         ['123 Stone St, Manhattan, NY', '45 Stone Street, New York, NY 10004'],
         ['Steakhouse · Stone Street, New York', 'Caribbean & Mexican · Stone Street, New York'],

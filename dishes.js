@@ -56,7 +56,10 @@ function normalizeDish(row) {
     prices: dishPrices(row),
     // r58 (migration 42): the drink's Happy Hour price; null = not in Happy Hour.
     hhPrice: row.happy_hour_price === null || row.happy_hour_price === undefined || row.happy_hour_price === '' || !Number.isFinite(Number(row.happy_hour_price))
-      ? null : Number(row.happy_hour_price)
+      ? null : Number(row.happy_hour_price),
+    // r72 (migration 49): which menu the dish is on: 'main' (the menu), 'brunch' (only the Brunch) or 'happy-hour'
+    // (only the Happy Hour). A dish of the menu with a Happy Hour price is in the Happy Hour too, at that price.
+    menu: row.menu === 'brunch' || row.menu === 'happy-hour' ? row.menu : 'main'
   };
 }
 function dishPrices(row) {
@@ -97,6 +100,8 @@ const DISH_COLUMNS_R39 = DISH_COLUMNS + ',drink_kind,is_bartenders_pick,pair_win
 const DISH_COLUMNS_R40 = DISH_COLUMNS_R39 + ',price_glass,price_bottle,price_shot,price_mixed';
 // r58: and the Happy Hour price (migration 42); without it, as r40 asked.
 const DISH_COLUMNS_R58 = DISH_COLUMNS_R40 + ',happy_hour_price';
+// r72: and the menu each dish is on (migration 49); without it, as r58 asked (every dish on the menu).
+const DISH_COLUMNS_R72 = DISH_COLUMNS_R58 + ',menu';
 
 // r58: the menu's request while it is on its way, for a part of a page that needs the dishes' names and may be drawn
 // before they arrive (My Tastings on the home page): it waits for this instead of showing "Dish #103".
@@ -114,7 +119,8 @@ async function loadDishesNow() {
     headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
   });
 
-  let res = await ask(DISH_COLUMNS_R58);
+  let res = await ask(DISH_COLUMNS_R72);
+  if (!res.ok && res.status >= 400 && res.status < 500) res = await ask(DISH_COLUMNS_R58);
   if (!res.ok && res.status >= 400 && res.status < 500) res = await ask(DISH_COLUMNS_R40);
   if (!res.ok && res.status >= 400 && res.status < 500) res = await ask(DISH_COLUMNS_R39);
   if (!res.ok && res.status >= 400 && res.status < 500) res = await ask(DISH_COLUMNS);

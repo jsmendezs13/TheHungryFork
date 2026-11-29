@@ -35,6 +35,13 @@
 // menu_top_save may carry happyHour: "Every day, 2 PM to 7 PM" — when it is, in the restaurant's words (up to 80
 // characters; '' = not shown), in menu_settings.happy_hour_note. The menu gets it as top.happyHour.
 //
+// r72 (26 Nov 2026, Sebastian: "there are three different menus, they are, Menu, Brunch Menu and Happy Hour Menu"):
+// menu_top_save may carry brunch: "Saturday & Sunday · 11 AM – 4 PM" (menu_settings.brunch_note, migration 49, like the
+// Happy Hour's note) and menuHours: { brunch:[{days:[0,6], from:'11:00', to:'16:00'}], 'happy-hour':[…] } — when each
+// is served (0 = Sunday; the restaurant's own time), so the menu opens on the one being served now and marks its tab
+// (menu_settings.menu_hours). The menu gets them as top.brunch and top.menuHours. New parts: Hamburguesas y
+// Sandwiches ('sandwiches') and Tacos y Más ('tacos') in the food, Los Clásicos ('classics') in the drinks.
+//
 // Reached through api/reservations.js like Settings, so the site still deploys
 // as twelve functions. Managers, owners and Seb's Analytics: the same people
 // who may change the dishes (canEditDishes).
@@ -46,6 +53,7 @@
 import { makeLimiter, allow, keyFor } from './auth.js';
 import { sb, tasterIdFromRequest, loadAccess, accessProblem, canEditDishes } from './roles.js';
 import { tellChange } from './changes.js';      // r43: a notification to the owners and managers
+import { partWord } from './sites.js';           // r72: the parts in the restaurant's own words (Havana: "Aperitivos")
 
 export const TOP_KINDS = ['starters', 'entree', 'salads', 'drinks'];
 export const TOP_DEFAULT = 5;
@@ -59,8 +67,8 @@ const NOT_READY = 'The Top Rated settings are not set up yet: migration 25 has n
 const ORDER_NOT_READY = 'The order of the caves is not set up yet: migration 27 has not been run.';
 // The caves each carousel may have (the menu adds the ones it has, in this order, after the saved ones).
 export const CAVES = {
-  main:   ['chefs-pick', 'starters', 'entree', 'salads', 'sides', 'desserts', 'drinks', 'top-starters', 'top-entree', 'top-salads'],
-  drinks: ['bartenders-pick', 'happy-hour', 'wines', 'cocktails', 'frozen', 'beers', 'spirits', 'shots', 'party', 'drinks-other', 'top-drinks'],   // r58: Happy Hour; r61: Frozen, Party Drinks
+  main:   ['chefs-pick', 'starters', 'entree', 'sandwiches', 'tacos', 'salads', 'sides', 'desserts', 'drinks', 'top-starters', 'top-entree', 'top-salads'],   // r72: sandwiches, tacos
+  drinks: ['bartenders-pick', 'happy-hour', 'wines', 'cocktails', 'classics', 'frozen', 'beers', 'spirits', 'shots', 'party', 'drinks-other', 'top-drinks'],   // r58: Happy Hour; r61: Frozen, Party Drinks; r72: Los Clásicos
 };
 const ORDER_COLUMN = { main: 'cave_order_main', drinks: 'cave_order_drinks' };
 // 23 Nov (migration 41): the menu's design, for the food and for the drinks
@@ -72,6 +80,52 @@ const DESIGN_NOT_READY = 'The menu design is not set up yet: migration 41 has no
 export const HH_NOTE_MAX = 80;
 const HH_NOT_READY = 'The Happy Hour is not set up yet: migration 42 has not been run.';
 function hhNoteOf(row) { return row && typeof row.happy_hour_note === 'string' ? row.happy_hour_note : ''; }
+// r72 (migration 49): when the Brunch is, in words, and when the Brunch and the Happy Hour are served
+const MENUS_NOT_READY = 'The Brunch is not set up yet: migration 49 has not been run.';
+export const SERVED_MENUS = ['brunch', 'happy-hour'];
+export const MENU_HOURS_ROWS = 6;
+function brunchNoteOf(row) { return row && typeof row.brunch_note === 'string' ? row.brunch_note : ''; }
+// The words of a note as they are saved ('' = not shown), or { error }.
+function noteClean(v, what) {
+  if (typeof v !== 'string') return { error: `When is the ${what}?` };
+  const t = v.replace(/\s+/g, ' ').trim();
+  if (/[\u0000-\u001f\u007f<>]/.test(t)) return { error: `The ${what}'s hours: letters, numbers and punctuation only.` };
+  if (t.length > HH_NOTE_MAX) return { error: `The ${what}'s hours: up to ${HH_NOTE_MAX} characters.` };
+  return { value: t };
+}
+// menu_hours as the pages use it: only good rows; a menu with none is left out.
+const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+function hoursRowOk(r) {
+  return r && typeof r === 'object' && Array.isArray(r.days) && r.days.length >= 1 && r.days.length <= 7
+    && r.days.every((n) => Number.isInteger(n) && n >= 0 && n <= 6) && new Set(r.days).size === r.days.length
+    && HM.test(String(r.from)) && (HM.test(String(r.to)) || r.to === '24:00') && String(r.from) < String(r.to);
+}
+export function menuHoursOf(row) {
+  const v = row && row.menu_hours && typeof row.menu_hours === 'object' && !Array.isArray(row.menu_hours) ? row.menu_hours : {};
+  const out = {};
+  for (const k of SERVED_MENUS) {
+    const rows = Array.isArray(v[k]) ? v[k].filter(hoursRowOk).slice(0, MENU_HOURS_ROWS) : [];
+    if (rows.length) out[k] = rows.map((r) => ({ days: [...r.days].sort((a, b) => a - b), from: r.from, to: r.to }));
+  }
+  return out;
+}
+// What the manager sent, checked: { value } or { error }.
+function menuHoursClean(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return { error: 'When are the Brunch and the Happy Hour?' };
+  const out = {};
+  for (const k of Object.keys(v)) {
+    if (!SERVED_MENUS.includes(k)) return { error: 'Which menu: the Brunch or the Happy Hour?' };
+    const rows = v[k];
+    const what = k === 'brunch' ? 'Brunch' : 'Happy Hour';
+    if (!Array.isArray(rows) || rows.length > MENU_HOURS_ROWS) return { error: `The ${what}: up to ${MENU_HOURS_ROWS} lines of days and hours.` };
+    for (const r of rows) {
+      if (!r || typeof r !== 'object' || !Array.isArray(r.days) || !r.days.length) return { error: `The ${what}: choose at least one day on each line.` };
+      if (!hoursRowOk(r)) return { error: `The ${what}: each line ends after it starts (from ${HM.test(String(r.from)) ? r.from : '?'} to ${r.to || '?'}).` };
+    }
+    if (rows.length) out[k] = rows.map((r) => ({ days: [...r.days].sort((a, b) => a - b), from: r.from, to: r.to }));
+  }
+  return { value: out };
+}
 // The saved designs as the pages use them: { main, drinks } ('original' for anything this website cannot draw).
 function designOf(row) {
   const out = {};
@@ -83,7 +137,7 @@ function designOf(row) {
 }
 // The caves a manager may take off the menu: the parts of the menu and the kinds of drink (not Chef's Pick, the
 // Drinks door, Bartender's Pick or the Top Rated ones: those have their own switches).
-export const HIDEABLE = ['starters', 'entree', 'salads', 'sides', 'desserts', 'wines', 'cocktails', 'frozen', 'beers', 'spirits', 'shots', 'party', 'drinks-other'];
+export const HIDEABLE = ['starters', 'entree', 'sandwiches', 'tacos', 'salads', 'sides', 'desserts', 'wines', 'cocktails', 'classics', 'frozen', 'beers', 'spirits', 'shots', 'party', 'drinks-other'];   // r72: sandwiches, tacos, classics
 // The saved order as the pages use it: { main: [...], drinks: [...], hidden: [...] } (only known caves, each once).
 function orderOf(row) {
   const out = {};
@@ -131,6 +185,8 @@ export async function publicTop(restaurantId) {
   if (row && ('show_pairings' in row)) top.pairings = row.show_pairings !== false;   // 23 Nov (migration 40)
   if (row && (DESIGN_COLUMN.main in row)) top.design = designOf(row);                // 23 Nov (migration 41)
   if (hhNoteOf(row)) top.happyHour = hhNoteOf(row);                                  // r58 (migration 42)
+  if (brunchNoteOf(row)) top.brunch = brunchNoteOf(row);                             // r72 (migration 49)
+  if (row && ('menu_hours' in row) && Object.keys(menuHoursOf(row)).length) top.menuHours = menuHoursOf(row);
   return top;
 }
 
@@ -178,20 +234,38 @@ async function settings(res, rid) {
   let happyHourReady = row ? 'happy_hour_note' in row : null;
   if (happyHourReady === null) happyHourReady = (await sb('/menu_settings?select=happy_hour_note&limit=1')).ok;
   if (happyHourReady) happyHourReady = (await sb('/dishes?select=happy_hour_price&limit=1')).ok;
+  // r72: the three menus (migration 49): the Brunch's note and when each is served here, the menu in the dishes
+  let menusReady = row ? 'menu_hours' in row : null;
+  if (menusReady === null) menusReady = (await sb('/menu_settings?select=menu_hours&limit=1')).ok;
+  if (menusReady) menusReady = (await sb('/dishes?select=menu&limit=1')).ok;
   return res.status(200).json({ ready: true, top: topOf(row), chosen: !!row, changedOn: row ? row.updated_at : null,
                                 order: orderOf(row), orderReady, pairings: !row || row.show_pairings !== false, pairingsReady,
-                                design: designOf(row), designReady, designs: DESIGNS_READY, happyHour: hhNoteOf(row), happyHourReady });
+                                design: designOf(row), designReady, designs: DESIGNS_READY, happyHour: hhNoteOf(row), happyHourReady,
+                                brunch: brunchNoteOf(row), menuHours: menuHoursOf(row), menusReady });
 }
 
 async function topSave(res, rid, body, tasterId) {
   const top = body.top, order = body.order, hidden = body.hidden, pairings = body.pairings, design = body.design, happyHour = body.happyHour;
+  const brunch = body.brunch, menuHours = body.menuHours;                        // r72 (migration 49)
   const hasTop = top && typeof top === 'object' && !Array.isArray(top);
   const hasOrder = order && typeof order === 'object' && !Array.isArray(order);
   const hasHidden = hidden !== undefined;
   const hasPairings = pairings !== undefined;                                    // 23 Nov
   const hasDesign = design !== undefined;                                        // 23 Nov (migration 41)
   const hasHappyHour = happyHour !== undefined;                                  // r58 (migration 42)
-  if (!hasTop && !hasOrder && !hasHidden && !hasPairings && !hasDesign && !hasHappyHour) return res.status(400).json({ error: 'Nothing to save.' });
+  const hasBrunch = brunch !== undefined, hasMenuHours = menuHours !== undefined;  // r72 (migration 49)
+  if (!hasTop && !hasOrder && !hasHidden && !hasPairings && !hasDesign && !hasHappyHour && !hasBrunch && !hasMenuHours) return res.status(400).json({ error: 'Nothing to save.' });
+  let brunchNote = '', hoursValue = null;
+  if (hasBrunch) {
+    const c = noteClean(brunch, 'Brunch');
+    if (c.error) return res.status(400).json({ error: c.error });
+    brunchNote = c.value;
+  }
+  if (hasMenuHours) {
+    const c = menuHoursClean(menuHours);
+    if (c.error) return res.status(400).json({ error: c.error });
+    hoursValue = c.value;
+  }
   let hhNote = '';
   if (hasHappyHour) {
     if (typeof happyHour !== 'string') return res.status(400).json({ error: 'When is the Happy Hour?' });
@@ -248,6 +322,19 @@ async function topSave(res, rid, body, tasterId) {
     if (!probe.ok) return res.status(409).json({ error: missing(probe) ? NOT_READY : HH_NOT_READY });
     row.happy_hour_note = hhNote;
   }
+  if (hasBrunch || hasMenuHours) {
+    const probe = await sb('/menu_settings?select=brunch_note,menu_hours&limit=1');
+    if (!probe.ok) return res.status(409).json({ error: missing(probe) ? NOT_READY : MENUS_NOT_READY });
+    if (hasBrunch) row.brunch_note = brunchNote;
+    if (hasMenuHours) {
+      // only the menus sent change; the other one keeps its hours
+      const cur = await sb(`/menu_settings?restaurant_id=eq.${rid}&select=menu_hours&limit=1`);
+      const was = cur.ok && Array.isArray(cur.data) && cur.data[0] ? menuHoursOf(cur.data[0]) : {};
+      const next = { ...was };
+      for (const k of Object.keys(menuHours)) { if (hoursValue[k]) next[k] = hoursValue[k]; else delete next[k]; }
+      row.menu_hours = next;
+    }
+  }
   if (hasDesign) {
     const probe = await sb(`/menu_settings?select=${DESIGN_COLUMN[design.side]}&limit=1`);
     if (!probe.ok) return res.status(409).json({ error: missing(probe) ? NOT_READY : DESIGN_NOT_READY });
@@ -266,19 +353,31 @@ async function topSave(res, rid, body, tasterId) {
     if (missing(saved)) return res.status(409).json({ error: NOT_READY });
     return res.status(502).json({ error: failWords('save the Top Rated settings', saved) });
   }
-  const what = describeMenuSettings(prev, saved.data[0], { hasTop, hasOrder, hasHidden, hasPairings, hasDesign, hasHappyHour });
+  const what = describeMenuSettings(prev, saved.data[0], { hasTop, hasOrder, hasHidden, hasPairings, hasDesign, hasHappyHour, hasBrunch, hasMenuHours });
   if (what) await tellChange(rid, tasterId, what, { go: 'menu' });
   return res.status(200).json({ ready: true, top: topOf(saved.data[0]), chosen: true, changedOn: saved.data[0].updated_at, order: orderOf(saved.data[0]),
-                                pairings: saved.data[0].show_pairings !== false, design: designOf(saved.data[0]), happyHour: hhNoteOf(saved.data[0]) });
+                                pairings: saved.data[0].show_pairings !== false, design: designOf(saved.data[0]), happyHour: hhNoteOf(saved.data[0]),
+                                brunch: brunchNoteOf(saved.data[0]), menuHours: menuHoursOf(saved.data[0]) });
 }
 
 // r43: "changed Top Rated: Appetizers 5 → 3; Drinks off", "changed the order of the menu's sections", …
 const TOP_WORDS = { starters: 'Appetizers', entree: 'Entrées', salads: 'Salads', drinks: 'Drinks' };
 const CAVE_WORDS = { starters: 'Appetizers', entree: 'Entrées', salads: 'Salads', sides: 'Sides', desserts: 'Desserts', wines: 'Wines',
-  cocktails: 'Cocktails', beers: 'Beers', spirits: 'Spirits', shots: 'Shots', 'drinks-other': 'Other drinks', 'happy-hour': 'Happy Hour' };
+  cocktails: 'Cocktails', beers: 'Beers', spirits: 'Spirits', shots: 'Shots', 'drinks-other': 'Other drinks', 'happy-hour': 'Happy Hour',
+  frozen: 'Frozen Drinks', party: 'Party Drinks', sandwiches: 'Burgers & Sandwiches', tacos: 'Tacos & More', classics: 'Los Clásicos' };   // r72
+const SERVED_WORDS = { brunch: 'the Brunch', 'happy-hour': 'the Happy Hour' };
 const DESIGN_WORDS = { original: 'the Original', rows: 'Rows', grid: 'Grid', wheel: 'Wheel' };
-export function describeMenuSettings(prev, now, { hasTop, hasOrder, hasHidden, hasPairings, hasDesign, hasHappyHour }) {
+export function describeMenuSettings(prev, now, { hasTop, hasOrder, hasHidden, hasPairings, hasDesign, hasHappyHour, hasBrunch, hasMenuHours }) {
   const parts = [];
+  const rid = (now && now.restaurant_id) || (prev && prev.restaurant_id);
+  const word = (k, words) => partWord(rid, k, words[k] || k);
+  if (hasBrunch && brunchNoteOf(prev) !== brunchNoteOf(now)) {                                            // r72
+    parts.push(brunchNoteOf(now) ? `changed when the Brunch is to "${brunchNoteOf(now)}"` : 'took the Brunch\'s hours off the menu');
+  }
+  if (hasMenuHours) {
+    const a = menuHoursOf(prev), b = menuHoursOf(now);
+    SERVED_MENUS.forEach((k) => { if (JSON.stringify(a[k] || []) !== JSON.stringify(b[k] || [])) parts.push(`changed when ${SERVED_WORDS[k]} is served`); });
+  }
   if (hasHappyHour && hhNoteOf(prev) !== hhNoteOf(now)) {                                                 // r58
     parts.push(hhNoteOf(now) ? `changed when the Happy Hour is to "${hhNoteOf(now)}"` : 'took the Happy Hour\'s hours off the menu');
   }
@@ -294,7 +393,7 @@ export function describeMenuSettings(prev, now, { hasTop, hasOrder, hasHidden, h
     const a = topOf(prev), b = topOf(now), tops = [];
     TOP_KINDS.forEach((k) => {
       if (a[k] === b[k]) return;
-      tops.push(`${TOP_WORDS[k]} ${b[k] === 0 ? 'off' : a[k] === 0 ? 'on (' + b[k] + ')' : a[k] + ' → ' + b[k]}`);
+      tops.push(`${word(k, TOP_WORDS)} ${b[k] === 0 ? 'off' : a[k] === 0 ? 'on (' + b[k] + ')' : a[k] + ' → ' + b[k]}`);
     });
     if (tops.length) parts.push('changed Top Rated: ' + tops.join(', '));
   }
@@ -305,7 +404,7 @@ export function describeMenuSettings(prev, now, { hasTop, hasOrder, hasHidden, h
   }
   if (hasHidden) {
     const a = orderOf(prev).hidden, b = orderOf(now).hidden;
-    const off = b.filter((k) => !a.includes(k)).map((k) => CAVE_WORDS[k] || k), on = a.filter((k) => !b.includes(k)).map((k) => CAVE_WORDS[k] || k);
+    const off = b.filter((k) => !a.includes(k)).map((k) => word(k, CAVE_WORDS)), on = a.filter((k) => !b.includes(k)).map((k) => word(k, CAVE_WORDS));
     if (off.length) parts.push('took ' + off.join(', ') + ' off the menu');
     if (on.length) parts.push('put ' + on.join(', ') + ' back on the menu');
   }

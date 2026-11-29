@@ -68,7 +68,7 @@ export const LOCKED = ['id', 'slug', 'restaurant_id', 'image', 'image_open'];
 // The kind of a drink. The menu shows the drinks in their own carousel:
 // Bartender's Pick, Wines, Cocktails, Beers, Spirits (gin, whiskey, tequila,
 // vodka, rum, or another spirit) and Top Rated Drinks.
-export const DRINK_KINDS = ['wine', 'cocktail', 'frozen', 'beer', 'shot', 'party', 'gin', 'whiskey', 'tequila', 'vodka', 'rum', 'spirit'];   // r40: shot; r61: frozen, party (migration 44)
+export const DRINK_KINDS = ['wine', 'cocktail', 'classic', 'frozen', 'beer', 'shot', 'party', 'gin', 'whiskey', 'tequila', 'vodka', 'rum', 'spirit'];   // r40: shot; r61: frozen, party (migration 44); r72: classic (Los Clásicos, migration 49)
 // A dish's pairings are chosen from the restaurant's drinks: the Sommelier's
 // Recommendation from its wines, the Suggested Cocktail from its cocktails.
 export const PAIRINGS = { pair_wine_id: 'wine', pair_cocktail_id: 'cocktail' };
@@ -86,3 +86,6 @@ export function isAllergen(field) {
 // A drink's Happy Hour price. The drinks that have one are the Happy Hour part
 // of the drinks' menu, at that price. Empty = not in Happy Hour.
 export const HAPPY_HOUR_PRICE = 'happy_hour_price';
+// r72 (migration 49): which menu a dish is on. 'main' = the menu (and the Happy Hour too, at its Happy Hour price, when
+// it has one); 'brunch' = only on the Brunch; 'happy-hour' = only in the Happy Hour (at its price).
+export const MENUS = ['main', 'brunch', 'happy-hour'];

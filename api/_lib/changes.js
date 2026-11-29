@@ -79,6 +79,7 @@ const PRICE_WORDS = { price: 'price', price_glass: 'glass price', price_bottle: 
   happy_hour_price: 'Happy Hour price' };   // r58 (migration 42)
 const TEXT_WORDS = { description: 'description', about: 'about', ingredients: 'ingredients', modifications: 'modifications', wine: 'wine note',
   cocktail: 'cocktail note', allergens_text: 'allergen note' };
+const MENU_WORDS = { main: 'on the Menu', brunch: 'only on the Brunch', 'happy-hour': 'only in the Happy Hour' };
 export function describeDish(before, patch) {
   const parts = [], plus = [], minus = [];
   for (const [col, value] of Object.entries(patch)) {
@@ -92,6 +93,7 @@ export function describeDish(before, patch) {
     else if (col.startsWith('allergen_')) (value ? plus : minus).push(human(col));
     else if (col === 'name') parts.push(`renamed to ${words(value)}`);
     else if (col === 'drink_kind') parts.push(`kind of drink ${old || 'none'} → ${value || 'none'}`);
+    else if (col === 'menu') parts.push(`now ${MENU_WORDS[value] || 'on the Menu'}`);                       // r72 (migration 49)
     else if (col === 'pair_wine_id') parts.push(value ? 'wine pairing changed' : 'wine pairing removed');
     else if (col === 'pair_cocktail_id') parts.push(value ? 'cocktail pairing changed' : 'cocktail pairing removed');
     else if (col in TEXT_WORDS) parts.push(`${TEXT_WORDS[col]} edited`);

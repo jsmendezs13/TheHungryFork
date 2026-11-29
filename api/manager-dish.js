@@ -30,7 +30,7 @@
 
 import { makeLimiter, allow, keyFor } from './_lib/auth.js';
 import { tasterIdFromRequest, loadAccess, canEditDishes, sb, accessProblem } from './_lib/roles.js';
-import { TEXT_FIELDS, isAllergen, DRINK_KINDS, PAIRINGS, DRINK_PRICES, HAPPY_HOUR_PRICE } from './_lib/dish-fields.js';
+import { TEXT_FIELDS, isAllergen, DRINK_KINDS, PAIRINGS, DRINK_PRICES, HAPPY_HOUR_PRICE, MENUS } from './_lib/dish-fields.js';
 import { tellChange, describeDish } from './_lib/changes.js';     // r43: a notification to the owners and managers
 
 // Generous, because a manager marking a busy Friday night sold out will click
@@ -76,11 +76,17 @@ function clean(field, raw) {
     return { ok: true, value: Math.round(n * 100) / 100 };
   }
 
+  // r72: which menu the dish is on (Menu, Brunch, Happy Hour only).
+  if (field === 'menu') {
+    if (!MENUS.includes(raw)) return { ok: false, error: 'Which menu: the Menu, the Brunch or the Happy Hour only?' };
+    return { ok: true, value: raw };
+  }
+
   // r39: the kind of a drink, and the pairings chosen from the drinks. Whether
   // the dish may have them is decided in the handler, which knows the dish.
   if (field === 'drink_kind') {
     if (raw === null || raw === '') return { ok: true, value: null };
-    if (!DRINK_KINDS.includes(raw)) return { ok: false, error: 'Choose a kind of drink: wine, cocktail, frozen, beer, shot, party drink, gin, whiskey, tequila, vodka, rum or another spirit.' };
+    if (!DRINK_KINDS.includes(raw)) return { ok: false, error: 'Choose a kind of drink: wine, cocktail, classic, frozen, beer, shot, party drink, gin, whiskey, tequila, vodka, rum or another spirit.' };
     return { ok: true, value: raw };
   }
   if (Object.prototype.hasOwnProperty.call(PAIRINGS, field)) {
@@ -171,8 +177,11 @@ export default async function handler(req, res) {
     return res.status(409).json({ error: 'The Happy Hour is not set up yet: migration 42 has not been run.' });
   }
   const isDrink = String(before.restaurant_category || '').trim().toLowerCase() === 'drinks';
-  if (patch[HAPPY_HOUR_PRICE] !== undefined && patch[HAPPY_HOUR_PRICE] !== null && !isDrink) {
-    return res.status(400).json({ error: 'Only a drink has a Happy Hour price.' });
+  // r72 (Sebastian, 26 Nov: "the $6 tacos"; "add the option … to set an extra Happy Hour price"): food has a Happy Hour
+  // price too. A dish with one is in the Happy Hour at that price.
+  if (('menu' in patch || patch.drink_kind === 'classic') && !('menu' in before)) {
+    if ('menu' in patch) return res.status(409).json({ error: 'The Brunch and the Happy Hour menus are not set up yet: migration 49 has not been run.' });
+    return res.status(409).json({ error: 'Los Clásicos are not set up yet: migration 49 has not been run.' });
   }
   if (DRINK_PRICES.some((f) => f in patch && patch[f] !== null) && !isDrink) {
     return res.status(400).json({ error: 'Only a drink has prices by the glass, the bottle, the shot or the mixed drink.' });

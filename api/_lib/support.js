@@ -29,6 +29,7 @@ import { makeLimiter, allow, keyFor } from './auth.js';
 import { sb, tasterIdFromRequest, loadAccess, accessProblem, levelAt, LEVEL } from './roles.js';
 import { cleanBody, staffName, whenLabel } from './messages.js';
 import { sendEmail, senderFor, escapeHtml, sendableAddress, hostOf } from './email.js';
+import { siteUrlOf } from './sites.js';          // r72
 
 export const SHOWN = 100;        // the last 100 messages of a conversation are shown
 const MAX_TO = 10;               // emails for one message, at most
@@ -124,7 +125,7 @@ async function unread(res, access) {
 async function placeOf(rid) {
   const [place, settings] = await Promise.all([
     sb(`/restaurants?id=eq.${rid}&select=id,name`),
-    sb(`/restaurant_booking_settings?restaurant_id=eq.${rid}&select=timezone,site_url,email_from_address,email_from_name,email_reply_to`),
+    sb(`/restaurant_booking_settings?restaurant_id=eq.${rid}&select=restaurant_id,timezone,site_url,email_from_address,email_from_name,email_reply_to`),
   ]);
   const r = place.ok && Array.isArray(place.data) ? place.data[0] : null;
   if (!r) return null;
@@ -265,7 +266,7 @@ async function recipients(access, who) {
 }
 
 export function supportUrl(settings, rid) {
-  const site = (settings && settings.site_url) || 'https://thehungryfork.fun';
+  const site = siteUrlOf(settings, rid);
   return `${site}/manager#support=${Number(rid)}`;
 }
 

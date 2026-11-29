@@ -1523,9 +1523,9 @@ function addToCalendar() {
   const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const escape = (s) => String(s || '').replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');
   const ics = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//The Hungry Fork//Reservations//EN',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//' + ((window.HF_SITE && HF_SITE.name) || 'The Hungry Fork') + '//Reservations//EN',   // r72: the restaurant's own
     'BEGIN:VEVENT',
-    'UID:' + data.code + '@thehungryfork.fun',
+    'UID:' + data.code + '@' + (location.hostname || 'thehungryfork.fun'),
     'DTSTAMP:' + stamp(new Date()),
     'DTSTART:' + stamp(start),
     'DTEND:' + stamp(end),
@@ -1538,7 +1538,9 @@ function addToCalendar() {
 
   const url = URL.createObjectURL(new Blob([ics], { type:'text/calendar;charset=utf-8' }));
   const a = document.createElement('a');
-  a.href = url; a.download = 'hungry-fork-' + data.code + '.ics';
+  // r72: the file's name is the restaurant's too (on Havana's website it was "hungry-fork-….ics")
+  const slug = String((window.HF_SITE && HF_SITE.name) || 'The Hungry Fork').toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  a.href = url; a.download = slug + '-' + data.code + '.ics';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
