@@ -42,6 +42,6 @@ export const handleOf = (rid) => HANDLES[Number(rid)] || 'yourrestaurant';
 const LABELS = {
   2: { starters: 'Aperitivos', entree: 'Platos Fuertes', salads: 'Ensaladas', sides: 'Algo Más', desserts: 'Postres', drinks: 'Bebidas',
        cocktails: 'Cócteles', frozen: 'Frozen Cócteles', beers: 'Cervezas', 'drinks-other': 'Sin Alcohol', party: 'Party Drinks',
-       sandwiches: 'Hamburguesas y Sandwiches', tacos: 'Tacos y Más', classics: 'Los Clásicos', brunch: 'Brunch' },
+       sandwiches: 'Hamburguesas y Sandwiches', tacos: 'Tacos y Más', classics: 'Los Clásicos', brunch: 'Brunch', spirits: 'Licores' },   // r75: Licores
 };
 export const partWord = (rid, key, dflt) => (LABELS[Number(rid)] && LABELS[Number(rid)][key]) || dflt;
