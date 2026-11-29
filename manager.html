@@ -868,6 +868,9 @@ document.write('<link rel="manifest" href="'+(A.manifest||'/staff-app.json')+'">
   .dw-edit { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; background:#fff; border:1px solid var(--border); border-radius:14px; padding:.6rem .75rem; margin-bottom:.6rem; }
   .dw-edit label { font-family:var(--serif); font-size:1.2rem; font-weight:600; }
   .dw-edit .m-input { width:4rem; text-align:center; padding:.4rem; }
+  .dw-edit .m-input.dw-name { width:4.6rem; text-transform:uppercase; }
+  .dw-edit .dw-name-l { font-family:inherit; font-size:.85rem; font-weight:600; color:var(--muted); }
+  .dw-name-hint { flex-basis:100%; margin:0; font-size:.78rem; color:var(--muted); line-height:1.35; }
   .dw-seats { display:flex; align-items:center; gap:.4rem; font-size:.8rem; margin-left:auto; }
   .dw-shape { display:flex; gap:.4rem; width:100%; }
   .dw-shape .rv-mini { flex:1; padding:.45rem; } .dw-shape .rv-mini.on { background:var(--ink); color:var(--white); border-color:var(--ink); }
@@ -6509,7 +6512,17 @@ function mpUnitOf(n){
   const room = mpRoom();
   return room ? mpUnits(room).find(u => u.members.includes(n)) || null : null;
 }
-function mpName(u){ return (u.members.length > 1 ? 'Tables ' : 'Table ') + u.members.join('+'); }
+// r73: a table is called by its name when it has one (Havana's bar seats B1 … B21, as in its POS), else by its number.
+// The number stays the table's key (bookings, busy, joined).
+function mpTn(n, D){
+  D = D || MP.data;
+  for(const r of ((D && D.rooms) || [])){ const t = r.tables.find(x => x.n === Number(n)); if(t) return t.label || String(t.n); }
+  return String(n);
+}
+function mpTns(list, D){ return (list || []).map(n => mpTn(n, D)).join('+'); }
+function mpName(u){ return (u.members.length > 1 ? 'Tables ' : 'Table ') + mpTns(u.members); }
+function mpNameLow(u){ return (u.members.length > 1 ? 'tables ' : 'table ') + mpTns(u.members); }
+function mpSeatsW(n){ return n + (n === 1 ? ' seat' : ' seats'); }
 function mpBookingsOn(key){
   const D = MP.data, out = [];
   (D.bookings || []).forEach(b => { if(D.place[b.id] === key && b.status === 'booked') out.push(b); });
@@ -6532,7 +6545,7 @@ function mpState(u){
     const k = d < 0 ? 'late' : d <= 30 ? 'half' : d <= 60 ? 'hour' : 'later';
     return { k, label: d < 0 ? 'Late ' + Math.floor(-d) + 'm' : mpShort(next.label), next, pinned: !!(next.pin && u.members.includes(next.pin)) };
   }
-  return { k: 'free', label: u.seats + ' seats', next: null };
+  return { k: 'free', label: mpSeatsW(u.seats), next: null };
 }
 const MP_WORD = { free: 'free', later: 'a booking later', hour: 'a booking within the hour', half: 'a booking within 30 minutes', busy: 'busy', late: 'late' };
 
@@ -6653,14 +6666,14 @@ function mpPaintFloor(){
       const t = byNumber[n]; if(!t) return;
       const f = mpFoot(t.seats, t.turned);
       const ring = MP.joining !== null ? (u.members.includes(MP.joining) ? ' joining' : ' pick') : MP.placing ? ' pick' : '';
-      const aria = (joined ? 'Tables '+u.members.join('+')+', joined' : 'Table '+n)+', '+u.seats+' seats, '+MP_WORD[st.k]
+      const aria = (joined ? 'Tables '+mpTns(u.members)+', joined' : 'Table '+mpTn(n))+', '+mpSeatsW(u.seats)+', '+MP_WORD[st.k]
         + (st.next ? ', '+st.next.name+' at '+st.next.label : '') + (st.pinned ? ', Reserved' : '') + '. Touch and hold for more.';
       tablesHtml.push('<button type="button" class="mp-t '+st.k+(t.shape==='round'?' round':'')+ring+'" data-key="'+u.key+'" data-n="'+n+'"'
         + (st.session ? ' data-since="'+esc(st.session.since)+'"' : '') + (st.k==='late' && st.next ? ' data-late="'+esc(st.next.at)+'"' : '')
         + ' style="left:'+(t.x*C+3)+'px;top:'+(t.y*C+3)+'px;width:'+(f.w*C-6)+'px;height:'+(f.h*C-6)+'px;--c:'+C+'px"'
         + ' aria-label="'+esc(aria)+'" onclick="mpTap('+u.key+')" onpointerdown="mpDown(event,'+u.key+')" onpointerup="mpUp()" onpointerleave="mpUp()" onpointercancel="mpUp()"'
         + ' oncontextmenu="mpCtx(event,'+u.key+')">'
-        + '<span class="mp-n">'+n+(st.pinned ? MP_ICON.pin : '')+(joined ? MP_ICON.link : '')+'</span>'
+        + '<span class="mp-n'+(t.label ? ' named' : '')+'">'+esc(mpTn(n))+(st.pinned ? MP_ICON.pin : '')+(joined ? MP_ICON.link : '')+'</span>'
         + (st.pinned ? '<span class="mp-res">RESERVED</span>' : '')
         + (st.k === 'late' ? '<span class="mp-l">Late</span><span class="mp-l mp-late">'+esc(st.label.replace(/^Late /, ''))+'</span>'
                            : '<span class="mp-l">'+esc(st.label)+'</span>') + '</button>');
@@ -6719,7 +6732,7 @@ function mpTap(key){
   const st = mpState(u), D = MP.data;
   if(st.k === 'busy'){
     const s = st.session, who = s.bookingId ? mpBooking(s.bookingId) : null;
-    mpOpenSheet(mpName(u), u.seats+' seats · '+mpRoom().name+' · busy '+mpSince(mpNow() - Date.parse(s.since)),
+    mpOpenSheet(mpName(u), mpSeatsW(u.seats)+' · '+mpRoom().name+' · busy '+mpSince(mpNow() - Date.parse(s.since)),
       [who ? who.name+' · '+rvPeople(who.party)+' · booked '+who.label : 'A walk-in, since '+mpClockAt(s.since)+'.'],
       [mpOpt('Table is free', 'main', () => mpFree(u, s))]);
     return;
@@ -6729,7 +6742,7 @@ function mpTap(key){
     const opts = [];
     if(D.can.bookings) opts.push(mpOpt(soon.first+'\u2019s party · '+rvPeople(soon.party)+' · '+mpShort(soon.label), 'main', () => mpSeat(u, soon)));
     opts.push(mpOpt('A walk-in', D.can.bookings ? '' : 'main', () => mpSeat(u, null)));
-    mpOpenSheet('Who is sitting at '+mpName(u).toLowerCase()+'?', u.seats+' seats · '+mpRoom().name,
+    mpOpenSheet('Who is sitting at '+mpNameLow(u)+'?', mpSeatsW(u.seats)+' · '+mpRoom().name,
       D.can.bookings ? [] : [soon.first+'\u2019s party ('+mpShort(soon.label)+')? Scan their QR code with the Camera, or ask a manager: crew don\u2019t change bookings.'], opts);
     return;
   }
@@ -6746,7 +6759,7 @@ function mpMenu(key){
   const joinOpts = [mpOpt('Join with another table', '', () => mpStartJoin(u))];
   if(u.members.length > 1) joinOpts.push(mpOpt('Separate the tables', '', () => mpSeparate(u)));
   if(st.k === 'busy'){
-    mpOpenSheet(mpName(u), u.seats+' seats · '+room.name, [], [mpOpt('Table is free', 'main', () => mpFree(u, st.session))].concat(joinOpts));
+    mpOpenSheet(mpName(u), mpSeatsW(u.seats)+' · '+room.name, [], [mpOpt('Table is free', 'main', () => mpFree(u, st.session))].concat(joinOpts));
     return;
   }
   const r = st.next;
@@ -6763,7 +6776,7 @@ function mpMenu(key){
     opts = opts.concat(joinOpts);
     if(can.bookings) opts.push(mpOpt('Seat a walk-in here anyway', 'red', () => mpSeat(u, null, true)));
     if(can.bookings && st.k === 'late') opts.push(mpOpt('No-show ('+r.first+')', 'red', () => mpNoShow(r)));
-    mpOpenSheet(mpName(u), u.seats+' seats · '+room.name+' · '+r.first+' at '+mpShort(r.label), lines, opts);
+    mpOpenSheet(mpName(u), mpSeatsW(u.seats)+' · '+room.name+' · '+r.first+' at '+mpShort(r.label), lines, opts);
     return;
   }
   // free: a walk-in, join, or keep a booking of this room here
@@ -6773,7 +6786,7 @@ function mpMenu(key){
       .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).slice(0, 3);
     opts = opts.concat(could.map(b => mpOpt('Reserved for '+b.first+' ('+mpShort(b.label)+' · '+b.party+')', '', () => mpDo({action:'map_pin', bookingId: b.id, table: u.key}))));
   }
-  mpOpenSheet(mpName(u), u.seats+' seats · '+room.name+' · free', [], opts);
+  mpOpenSheet(mpName(u), mpSeatsW(u.seats)+' · '+room.name+' · free', [], opts);
 }
 
 // "No table yet": tap one, then the table (a manager). The tables glow while choosing.
@@ -6821,10 +6834,11 @@ async function mpDo(body, quiet){
 // What just happened, in words, and how to undo it.
 function mpSaid(done){
   if(!done) return { text: null };
-  const name = (tables) => (tables.length > 1 ? 'Tables ' : 'Table ') + tables.join('+');
+  const name = (tables) => (tables.length > 1 ? 'Tables ' : 'Table ') + mpTns(tables);
+  const low = (tables) => (tables.length > 1 ? 'tables ' : 'table ') + mpTns(tables);
   if(done.kind === 'seat'){
-    let text = done.walkIn ? name(done.tables)+' busy' : done.who+' · '+name(done.tables).toLowerCase();
-    (done.moved || []).forEach(m => { text += ' · '+m.who+' → '+m.to.join('+'); });
+    let text = done.walkIn ? name(done.tables)+' busy' : done.who+' · '+low(done.tables);
+    (done.moved || []).forEach(m => { text += ' · '+m.who+' → '+mpTns(m.to); });
     (done.noTable || []).forEach(w => { text += ' · '+w+': no table'; });
     const unpinned = done.unpinned || [];
     return { text, undo: async function(){
@@ -6835,13 +6849,13 @@ function mpSaid(done){
   if(done.kind === 'free') return { text: name(done.tables || [])+' free', undo: function(){ return mpDo({action:'map_reopen', sessionId: done.sessionId}, true); } };
   if(done.kind === 'pin') return { text: done.table ? 'Reserved for '+done.who : done.who+': not Reserved', undo: function(){ return mpDo({action:'map_pin', bookingId: done.bookingId, table: done.was}, true); } };
   if(done.kind === 'join'){
-    let text = 'Tables '+done.tables.join('+')+' joined';
+    let text = 'Tables '+mpTns(done.tables)+' joined';
     (done.came || []).forEach(c => { text += ' · '+c.who+' sits there'; });
     return { text, undo: function(){ return mpDo({action:'map_separate', joinId: done.joinId}, true); } };
   }
   if(done.kind === 'separate'){
     const t = done.tables || [];
-    return { text: t.length < 2 ? null : 'Tables '+t.join('+')+' separated', undo: t.length < 2 ? null : async function(){
+    return { text: t.length < 2 ? null : 'Tables '+mpTns(t)+' separated', undo: t.length < 2 ? null : async function(){
       let a = [t[0]];
       for(let i = 1; i < t.length; i++){ if(!(await mpDo({action:'map_join', a: a, b: [t[i]]}, true))) return; a = a.concat([t[i]]); }
     } };
@@ -6856,7 +6870,7 @@ function mpSeparate(u){ return mpDo({action:'map_separate', joinId: u.joinId}); 
 function mpStartJoin(u){
   MP.sheet = null; mpPaintSheet();
   MP.joining = u.key; MP.placing = null;
-  mpShowToast('Tap the table to join with '+mpName(u).toLowerCase()+'.', null, 60000);
+  mpShowToast('Tap the table to join with '+mpNameLow(u)+'.', null, 60000);
   mpPaintFloor();
 }
 function mpJoinWith(u){
@@ -6970,9 +6984,9 @@ async function dwOpen(areaId, from){
   if(!room){ showToast('That room is not there any more.'); return; }
   if(!MP.data.can.draw){ showToast('Only a manager can draw the rooms.'); return; }
   mpStop(); MP.sheet = null; mpPaintSheet(); mpHideToast();
-  const others = {};
-  (MP.data.rooms || []).forEach(r => { if(r.id !== areaId) r.tables.forEach(t => { others[t.n] = r.name; }); });
-  Object.assign(DW, { areaId, name: room.name, step: 'shape', version: room.version || 0, others,
+  const others = {}, otherNames = {};
+  (MP.data.rooms || []).forEach(r => { if(r.id !== areaId) r.tables.forEach(t => { others[t.n] = r.name; if(t.label) otherNames[t.label.toUpperCase()] = r.name; }); });
+  Object.assign(DW, { areaId, name: room.name, step: 'shape', version: room.version || 0, others, otherNames,
     cols: room.drawn ? room.cols : 12, rows: room.drawn ? room.rows : 16,
     cells: Object.assign({}, room.cells || {}), tables: room.tables.map(t => Object.assign({}, t)),
     tool: 'gone', objName: '', objSel: null, sel: null, drag: null, paint: null, msg: '', bad: false, saving: false });
@@ -7017,15 +7031,17 @@ function dwHtml(){
   }
   const t = DW.sel !== null ? DW.tables.find(x => x.n === DW.sel) : null;
   const seats = DW.tables.reduce((n, x) => n + x.seats, 0);
-  return head + '<p class="dw-hint">Drag each table to its place. Tap one to change its number, seats or shape.</p>'
+  return head + '<p class="dw-hint">Drag each table to its place. Tap one to change its number, name, seats or shape.</p>'
     + '<div class="mp-floor-wrap"><div class="mp-floor dw-floor" id="dw-grid"></div></div>'
     + '<div class="dw-add"><button type="button" class="rv-mini" onclick="dwAdd(\'round\')">+ Round table</button><button type="button" class="rv-mini" onclick="dwAdd(\'square\')">+ Square table</button>'
     + '<span>'+DW.tables.length+' table'+(DW.tables.length===1?'':'s')+' · '+seats+' seats</span></div>'
     + (t ? '<div class="dw-edit"><label for="dw-num">Table</label><input id="dw-num" class="m-input" inputmode="numeric" maxlength="3" value="'+t.n+'" onchange="dwNumber(this.value)">'
-         + '<div class="dw-seats"><button type="button" class="dw-pm" aria-label="Fewer seats" onclick="dwSeats(-1)">−</button><b>'+t.seats+' seats</b><button type="button" class="dw-pm" aria-label="More seats" onclick="dwSeats(1)">+</button></div>'
+         + '<label for="dw-name" class="dw-name-l">Name</label><input id="dw-name" class="m-input dw-name" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="'+t.n+'" value="'+esc(t.label || '')+'" onchange="dwLabel(this.value)" aria-describedby="dw-name-hint">'
+         + '<div class="dw-seats"><button type="button" class="dw-pm" aria-label="Fewer seats" onclick="dwSeats(-1)">−</button><b>'+mpSeatsW(t.seats)+'</b><button type="button" class="dw-pm" aria-label="More seats" onclick="dwSeats(1)">+</button></div>'
          + '<div class="dw-shape"><button type="button" class="rv-mini'+(t.shape==='round'?' on':'')+'" onclick="dwShape(\'round\')">Round</button><button type="button" class="rv-mini'+(t.shape==='square'?' on':'')+'" onclick="dwShape(\'square\')">Square</button>'
-         + (t.seats > 4 ? '<button type="button" class="rv-mini dw-turn" onclick="dwTurn()" aria-label="Turn table '+t.n+'">&#8635; Turn</button>' : '')
-         + '<button type="button" class="rv-mini red" onclick="dwRemove()">Remove</button></div></div>' : '')
+         + (t.seats > 4 ? '<button type="button" class="rv-mini dw-turn" onclick="dwTurn()" aria-label="Turn table '+esc(dwTw(t))+'">&#8635; Turn</button>' : '')
+         + '<button type="button" class="rv-mini red" onclick="dwRemove()">Remove</button></div>'
+         + '<p class="dw-name-hint" id="dw-name-hint">Name: only if your team calls it with letters, like <b>B1</b>. Empty: the map shows the number.</p></div>' : '')
     + '<div class="dw-msg'+(DW.bad?' bad':'')+'" role="status">'+esc(DW.msg)+'</div>'
     + '<div class="dw-foot two"><button type="button" class="m-save" onclick="dwSave(this)"'+(DW.saving?' disabled':'')+'>Save the room</button>'
     + '<button type="button" class="m-btn" onclick="dwLeave()">Cancel</button></div>';
@@ -7064,7 +7080,7 @@ function dwPaintGrid(){
     const x = drag ? drag.x : t.x, y = drag ? drag.y : t.y, ok = !drag || dwFits(t, x, y);
     html += '<button type="button" class="dw-t'+(t.shape==='round'?' round':'')+(DW.sel===t.n?' sel':'')+(drag?(ok?' moving':' moving bad'):'')+'" data-n="'+t.n+'"'
       + ' style="left:'+(x*C+3)+'px;top:'+(y*C+3)+'px;width:'+(f.w*C-6)+'px;height:'+(f.h*C-6)+'px;--c:'+C+'px"'
-      + ' aria-label="Table '+t.n+', '+t.seats+' seats, '+t.shape+'. Drag to move, tap to change."><span class="mp-n">'+t.n+'</span><span class="mp-l">'+t.seats+' seats</span></button>';
+      + ' aria-label="Table '+esc(dwTw(t))+', '+mpSeatsW(t.seats)+', '+t.shape+'. Drag to move, tap to change."><span class="mp-n'+(t.label ? ' named' : '')+'">'+esc(dwTw(t))+'</span><span class="mp-l">'+mpSeatsW(t.seats)+'</span></button>';
   });
   g.innerHTML = html;
   g.onpointerdown = dwDragStart;
@@ -7180,7 +7196,7 @@ function dwNext(){
   if(DW.rows*DW.cols - Object.keys(DW.cells).length < 4){ DW.msg = 'Leave some floor for the tables.'; DW.bad = true; dwPaint(); return; }
   DW.step = 'tables'; DW.msg = ''; DW.bad = false;
   const stuck = DW.tables.filter(t => !dwFits(t, t.x, t.y));
-  if(stuck.length){ DW.msg = 'Table'+(stuck.length>1?'s ':' ')+stuck.map(t => t.n).join(', ')+' '+(stuck.length>1?'are':'is')+' on something now: drag '+(stuck.length>1?'them':'it')+' to the floor.'; DW.bad = true; }
+  if(stuck.length){ DW.msg = 'Table'+(stuck.length>1?'s ':' ')+stuck.map(dwTw).join(', ')+' '+(stuck.length>1?'are':'is')+' on something now: drag '+(stuck.length>1?'them':'it')+' to the floor.'; DW.bad = true; }
   dwPaint();
 }
 
@@ -7228,11 +7244,24 @@ function dwDragStart(e){
     if(!d) return;
     if(!d.moved){ DW.sel = DW.sel === n ? null : n; DW.msg = ''; DW.bad = false; dwPaint(); return; }
     if(dwFits(t, d.x, d.y)){ t.x = d.x; t.y = d.y; DW.msg = ''; DW.bad = false; }
-    else { DW.msg = 'No room for table '+t.n+' there.'; DW.bad = true; }
+    else { DW.msg = 'No room for table '+dwTw(t)+' there.'; DW.bad = true; }
     dwPaint();
   };
 }
 function dwSelected(){ return DW.tables.find(x => x.n === DW.sel) || null; }
+function dwTw(t){ return t.label || String(t.n); }
+// r73: a table's name with letters, as the team calls it (B1); empty = its number
+function dwLabel(v){
+  const t = dwSelected(); if(!t) return;
+  const name = String(v || '').trim();
+  if(!name){ delete t.label; DW.msg = 'Table '+t.n+' shows its number.'; DW.bad = false; dwPaint(); return; }
+  if(!/^[A-Za-z0-9-]{1,6}$/.test(name)){ DW.msg = 'A name is 1 to 6 letters or numbers, like B1.'; DW.bad = true; dwPaint(); return; }
+  if(!/[A-Za-z]/.test(name)){ DW.msg = 'A name needs a letter, like B1. Without letters, leave it empty: the table shows its number.'; DW.bad = true; dwPaint(); return; }
+  const up = name.toUpperCase();
+  if(DW.tables.some(x => x !== t && x.label && x.label.toUpperCase() === up)){ DW.msg = 'Another table here is named '+up+'. Each table needs its own name.'; DW.bad = true; dwPaint(); return; }
+  if(DW.otherNames && DW.otherNames[up]){ DW.msg = up+' is a table in '+DW.otherNames[up]+'. Each name is used once in the restaurant.'; DW.bad = true; dwPaint(); return; }
+  t.label = up; DW.msg = ''; DW.bad = false; dwPaint();
+}
 function dwNumber(v){
   const t = dwSelected(); if(!t) return;
   const n = Number(String(v).trim());
@@ -7251,18 +7280,18 @@ function dwShape(s){ const t = dwSelected(); if(t){ t.shape = s; dwPaint(); } }
 // r47: a long table stands along the room or lies across it (where it is, if there is room)
 function dwTurn(){
   const t = dwSelected(); if(!t) return;
-  if(!dwFits(Object.assign({}, t, { turned: !t.turned }), t.x, t.y, t)){ DW.msg = 'No room to turn table '+t.n+' here: drag it to a bigger space first.'; DW.bad = true; dwPaint(); return; }
+  if(!dwFits(Object.assign({}, t, { turned: !t.turned }), t.x, t.y, t)){ DW.msg = 'No room to turn table '+dwTw(t)+' here: drag it to a bigger space first.'; DW.bad = true; dwPaint(); return; }
   t.turned = !t.turned; DW.msg = ''; DW.bad = false; dwPaint();
 }
 function dwRemove(){ DW.tables = DW.tables.filter(x => x.n !== DW.sel); DW.sel = null; DW.msg = ''; dwPaint(); }
 
 async function dwSave(btn){
   const stuck = DW.tables.filter(t => !dwFits(t, t.x, t.y));
-  if(stuck.length){ DW.msg = 'Table '+stuck[0].n+' is on something or outside the room: drag it to the floor first.'; DW.bad = true; dwPaint(); return; }
+  if(stuck.length){ DW.msg = 'Table '+dwTw(stuck[0])+' is on something or outside the room: drag it to the floor first.'; DW.bad = true; dwPaint(); return; }
   DW.saving = true; if(btn) btn.disabled = true;
   try{
     const data = await rvApi({action:'map_save', areaId: DW.areaId, version: DW.version, cols: DW.cols, rows: DW.rows, cells: DW.cells,
-                              tables: DW.tables.map(t => ({ n: t.n, seats: t.seats, shape: t.shape, x: t.x, y: t.y, turned: !!t.turned && t.seats > 4 }))});
+                              tables: DW.tables.map(t => Object.assign({ n: t.n, seats: t.seats, shape: t.shape, x: t.x, y: t.y, turned: !!t.turned && t.seats > 4 }, t.label ? { label: t.label } : {}))});
     DW.saving = false;
     mpTake(data);
     RV.settings = null;
@@ -7694,10 +7723,10 @@ function tlBarHtml(bar, M, extraCls){
   const mins = Math.max(0, Math.floor((M.now - bar.s) / 60000));
   const who = bar.who ? bar.who.first : 'Walk-in';
   const label = bar.k === 'busy' ? who + ' · ' + mpMinutes(mins)
-    : who + ' · ' + bar.who.party + (bar.who.pin ? ' · Reserved' : '') + (bar.members && bar.members.length > 1 ? ' · ' + bar.members.join('+') : '');
+    : who + ' · ' + bar.who.party + (bar.who.pin ? ' · Reserved' : '') + (bar.members && bar.members.length > 1 ? ' · ' + mpTns(bar.members) : '');
   const id = bar.k === 'busy' ? 's' + bar.session.id : 'b' + bar.who.id;
   return '<button type="button" class="tl-bar '+bar.k+(extraCls||'')+'" style="left:'+x+'px;width:'+w+'px" data-bar="'+id+'" data-n="'+(bar.table || '')+'"'
-    + ' aria-label="'+esc((bar.table ? 'Table '+bar.table+': ' : '')+label)+'" onclick="tlTap(\''+id+'\','+(bar.table || 0)+')">'+esc(label)+'</button>';
+    + ' aria-label="'+esc((bar.table ? 'Table '+mpTn(bar.table)+': ' : '')+label)+'" onclick="tlTap(\''+id+'\','+(bar.table || 0)+')">'+esc(label)+'</button>';
 }
 function tlHtml(){
   const D = MP.data;
@@ -7747,7 +7776,7 @@ function tlPaint(){
         + '<div class="tl-evbar" style="left:'+x+'px;width:'+w+'px" title="'+esc(b.name)+'">'+esc(b.hours+' · '+b.name+' · the whole room')+'</div></div></div>';
     });
     room.tables.slice().sort((a, b) => a.n - b.n).forEach(t => {
-      html += '<div class="tl-row" data-row="'+t.n+'"><div class="tl-n"><b>'+t.n+'</b><small>'+t.seats+'</small></div><div class="tl-lane" style="width:'+W+'px">'
+      html += '<div class="tl-row" data-row="'+t.n+'"><div class="tl-n"><b>'+esc(t.label || String(t.n))+'</b><small>'+t.seats+'</small></div><div class="tl-lane" style="width:'+W+'px">'
         + (M.rows[room.id+':'+t.n] || []).map(bar => tlBarHtml(bar, M)).join('') + '</div></div>';
     });
   });
@@ -7772,12 +7801,12 @@ function tlTap(id, table){
   (D.bookings || []).forEach(b => { byId[b.id] = b; });
   const room = (D.rooms || []).find(r => r.tables.some(t => t.n === table)) || null;
   const t = room ? room.tables.find(x => x.n === table) : null;
-  const where = t ? t.seats + ' seats · ' + room.name : '';
+  const where = t ? mpSeatsW(t.seats) + ' · ' + room.name : '';
   const toMap = room ? [mpOpt('See it on the map', 'main', function(){ mpCloseSheet(); MP.room = room.id; mpSetMode('map'); })] : [];
   if(id[0] === 's'){
     const s = (D.busy || []).find(x => 's' + x.id === id); if(!s) return;
     const b = s.bookingId ? byId[s.bookingId] : null, mins = Math.max(0, Math.floor((now - Date.parse(s.since)) / 60000));
-    mpOpenSheet((s.tables.length > 1 ? 'Tables ' : 'Table ') + s.tables.join('+'), where + ' · busy ' + mpMinutes(mins),
+    mpOpenSheet((s.tables.length > 1 ? 'Tables ' : 'Table ') + mpTns(s.tables), where + ' · busy ' + mpMinutes(mins),
       [b ? b.name + ' · ' + rvPeople(b.party) + ' · since ' + mpClockAt(s.since) : 'A walk-in, since ' + mpClockAt(s.since)], toMap);
     return;
   }
@@ -7790,7 +7819,7 @@ function tlTap(id, table){
       [mpOpt('See it on the map', 'main', function(){ mpCloseSheet(); if(b.areaId) MP.room = b.areaId; mpSetMode('map'); })]);
     return;
   }
-  mpOpenSheet('Table ' + (table || key), where,
+  mpOpenSheet('Table ' + mpTn(table || key), where,
     [b.name + ' · ' + rvPeople(b.party) + ' · ' + b.label + (late > 0 ? ' · late ' + late + ' min' : '')
       + (b.pin ? ' · Reserved: kept on this table' : ' · not Reserved: moves if this table gets busy')], toMap);
 }

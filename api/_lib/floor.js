@@ -48,6 +48,8 @@ export function footprint(seats, turned) {
   return turned ? { w: 2, h: long } : { w: long, h: 2 };
 }
 const NEEDS_SQL_33 = 'Turning a table needs this update\'s SQL step (migration 33). Run it in Supabase, then save the room again.';
+// r73: a table's name with letters ("B1", Havana's bar seats as in its POS)
+const NEEDS_SQL_50 = 'A table\'s name with letters needs this update\'s SQL step (migration 50). Run it in Supabase, then save the room again.';
 
 // ── THE ROUTER ───────────────────────────────────────────────────────────────
 export async function floor(req, res, body, action) {
@@ -278,7 +280,8 @@ function dress(state, who) {
       return {
         id: a.id, name: a.name, active: !!a.is_active, drawn: !!p,
         cols: p ? p.cols : null, rows: p ? p.rows : null, cells: p ? p.cells : {}, version: p ? p.version : 0,
-        tables: (tablesBy[a.id] || []).map((t) => ({ n: t.number, seats: t.seats, shape: t.shape, x: t.x, y: t.y, turned: !!t.turned && t.seats > 4 })),
+        tables: (tablesBy[a.id] || []).map((t) => ({ n: t.number, seats: t.seats, shape: t.shape, x: t.x, y: t.y, turned: !!t.turned && t.seats > 4,
+          label: t.label || null })),
       };
     }),
     busy: state.sessions.map((s) => ({ id: s.id, areaId: s.area_id, tables: s.tables, bookingId: s.reservation_id || null, since: s.started_at })),
@@ -326,7 +329,9 @@ function unitFor(state, tables) {
   return { unit: u, units };
 }
 const CHANGED = 'The map changed a moment ago (someone else tapped). It now shows what it is: try again.';
-function nameOf(u) { return (u.members.length > 1 ? 'tables ' : 'table ') + u.members.join('+'); }
+// r73: a table is called by its name when it has one ("table B1"), else by its number
+function tableWord(state, n) { const t = state && state.tables.find((x) => x.number === Number(n)); return t && t.label ? t.label : String(n); }
+function nameOf(u, state) { return (u.members.length > 1 ? 'tables ' : 'table ') + u.members.map((n) => tableWord(state, n)).join('+'); }
 
 // ── BUSY ──────────────────────────────────────────────────────────────────────
 // A walk-in (anybody on the team), or a booking's party ("their party is here",
@@ -353,10 +358,10 @@ async function seat(req, res, body, tasterId) {
     const b = state.bookings.find((x) => Number(x.id) === bookingId);
     if (!b) return res.status(404).json({ error: 'That booking is not on today\'s list.' });
     if (b.area_id && Number(b.area_id) !== unit.area) return res.status(409).json({ error: `${firstName(b.guest_name)} booked another room. Seat them there, or move the booking first.` });
-    if (unit.seats < b.party_size) return res.status(409).json({ error: `${cap(nameOf(unit))} has ${unit.seats} seats: ${firstName(b.guest_name)} is ${people(b.party_size)}. Join another table to it first.`, reason: 'small' });
+    if (unit.seats < b.party_size) return res.status(409).json({ error: `${cap(nameOf(unit, state))} has ${seatsWord(unit.seats)}: ${firstName(b.guest_name)} is ${people(b.party_size)}. Join another table to it first.`, reason: 'small' });
     const r = await rpc('hf_map_seat', { p_restaurant: who.rid, p_area: unit.area, p_tables: unit.members, p_reservation: bookingId, p_auto: false, p_by: tasterId });
     if (!r) return res.status(502).json({ error: 'Could not save that. Please try again.' });
-    if (!r.ok) return answerNo(res, r.reason, who, tasterId, unit);
+    if (!r.ok) return answerNo(res, r.reason, who, tasterId, unit, state);
     if (b.status === 'booked') {
       const marked = await viaStaff(mark, req, { id: bookingId, to: 'seated' }, tasterId);
       if (marked.status !== 200) {
@@ -375,7 +380,7 @@ async function seat(req, res, body, tasterId) {
   let bookings = state.bookings;
   if (kept.length && !force) {
     const b = kept[0];
-    return res.status(409).json({ error: `${cap(nameOf(unit))} is Reserved for ${firstName(b.guest_name)} at ${clockIn(state.timezone, b.reserved_at).label}. Touch and hold the table for more.`, reason: 'kept' });
+    return res.status(409).json({ error: `${cap(nameOf(unit, state))} is Reserved for ${firstName(b.guest_name)} at ${clockIn(state.timezone, b.reserved_at).label}. Touch and hold the table for more.`, reason: 'kept' });
   }
   if (force && kept.length) bookings = bookings.map((b) => (kept.includes(b) ? { ...b, table_number: null } : b));
   const after = placeBookings({ units, sessions: fake, bookings, now, ...state.settings });
@@ -389,7 +394,7 @@ async function seat(req, res, body, tasterId) {
   }
   const r = await rpc('hf_map_seat', { p_restaurant: who.rid, p_area: unit.area, p_tables: unit.members, p_reservation: null, p_auto: false, p_by: tasterId });
   if (!r) return res.status(502).json({ error: 'Could not save that. Please try again.' });
-  if (!r.ok) return answerNo(res, r.reason, who, tasterId, unit);
+  if (!r.ok) return answerNo(res, r.reason, who, tasterId, unit, state);
   const unpinned = [];
   for (const b of kept) {
     if (!force) break;
@@ -406,10 +411,10 @@ async function seat(req, res, body, tasterId) {
 }
 
 // The database said no: why, in words.
-async function answerNo(res, reason, who, tasterId, unit) {
+async function answerNo(res, reason, who, tasterId, unit, state) {
   if (reason === 'migration') return res.status(503).json({ error: NEEDS_SQL, reason: 'migration' });
   const words = {
-    busy: `${cap(nameOf(unit))} is busy already (someone tapped it a moment ago).`,
+    busy: `${cap(nameOf(unit, state))} is busy already (someone tapped it a moment ago).`,
     already_seated: 'They are at a table already.',
     no_table: CHANGED, no_booking: 'That booking is not here.',
   };
@@ -493,11 +498,11 @@ async function pin(req, res, body, tasterId) {
     const t = state.tables.find((x) => x.number === table);
     if (!t) return fresh(res, who, tasterId, { error: CHANGED, reason: 'changed' }, 409);
     if (b.area_id && Number(b.area_id) !== Number(t.area_id)) {
-      return res.status(409).json({ error: `Table ${table} is in another room: ${firstName(b.guest_name)} booked ${roomName(state, b.area_id)}.` });
+      return res.status(409).json({ error: `Table ${tableWord(state, table)} is in another room: ${firstName(b.guest_name)} booked ${roomName(state, b.area_id)}.` });
     }
     const u = Object.values(unitsOf(state.tables, state.joins)).flat().find((x) => x.members.includes(table));
     if (u.seats < b.party_size) {
-      return res.status(409).json({ error: `${cap(nameOf(u))} has ${u.seats} seats: ${firstName(b.guest_name)} is ${people(b.party_size)}. Join another table to it first.`, reason: 'small' });
+      return res.status(409).json({ error: `${cap(nameOf(u, state))} has ${seatsWord(u.seats)}: ${firstName(b.guest_name)} is ${people(b.party_size)}. Join another table to it first.`, reason: 'small' });
     }
   }
   const done = await sb(`/reservations?id=eq.${id}&restaurant_id=eq.${who.rid}&status=eq.booked`, {
@@ -581,24 +586,34 @@ export function checkRoom(body) {
   if (!Array.isArray(body.tables) || body.tables.length > 120) return { error: 'Up to 120 tables in a room.' };
   const used = {};
   const tables = [];
+  const names = {};
   for (const t of body.tables) {
     const n = Number(t && t.n), seats = Number(t && t.seats), x = Number(t && t.x), y = Number(t && t.y), shape = t && t.shape;
     if (!Number.isInteger(n) || n < 1 || n > 999) return { error: 'Table numbers go from 1 to 999.' };
-    if (!Number.isInteger(seats) || seats < 1 || seats > 20) return { error: `Table ${n}: 1 to 20 seats.` };
-    if (shape !== 'round' && shape !== 'square') return { error: `Table ${n}: round or square.` };
-    if (!Number.isInteger(x) || !Number.isInteger(y)) return { error: `Table ${n}: where is it?` };
+    // r73: a name with letters, as the restaurant calls the table ("B1"); none = its number
+    const label = t && t.label !== undefined && t.label !== null ? String(t.label).trim() : '';
+    if (label && !/^[A-Za-z0-9-]{1,6}$/.test(label)) return { error: `Table ${n}: a name is 1 to 6 letters or numbers (like B1).` };
+    if (label && !/[A-Za-z]/.test(label)) return { error: `Table ${n}: a name needs a letter (like B1). Without letters, leave the name empty: the table shows its number.` };
+    const tw = label || n;
+    if (label && names[label.toUpperCase()]) return { error: `Two tables are named ${label}. Each table needs its own name.` };
+    if (label) names[label.toUpperCase()] = true;
+    if (!Number.isInteger(seats) || seats < 1 || seats > 20) return { error: `Table ${tw}: 1 to 20 seats.` };
+    if (shape !== 'round' && shape !== 'square') return { error: `Table ${tw}: round or square.` };
+    if (!Number.isInteger(x) || !Number.isInteger(y)) return { error: `Table ${tw}: where is it?` };
     const turned = !!(t && t.turned === true) && seats > 4;
     const f = footprint(seats, turned);
-    if (x < 0 || y < 0 || x + f.w > cols || y + f.h > rows) return { error: `Table ${n} is outside the room.` };
+    if (x < 0 || y < 0 || x + f.w > cols || y + f.h > rows) return { error: `Table ${tw} is outside the room.` };
     for (let i = 0; i < f.w; i++) {
       for (let j = 0; j < f.h; j++) {
         const k = (x + i) + ',' + (y + j);
-        if (cells[k]) return { error: `Table ${n} stands on ${cells[k] === 'gone' ? 'a removed square' : cells[k].replace(/^Object:/, '')}: move it.` };
-        if (used[k]) return { error: `Tables ${used[k]} and ${n} are on top of each other: move one.` };
-        used[k] = n;
+        if (cells[k]) return { error: `Table ${tw} stands on ${cells[k] === 'gone' ? 'a removed square' : cells[k].replace(/^Object:/, '')}: move it.` };
+        if (used[k]) return { error: `Tables ${used[k]} and ${tw} are on top of each other: move one.` };
+        used[k] = tw;
       }
     }
-    tables.push(turned ? { n, seats, shape, x, y, turned } : { n, seats, shape, x, y });
+    const row = turned ? { n, seats, shape, x, y, turned } : { n, seats, shape, x, y };
+    if (label) row.label = label;
+    tables.push(row);
   }
   if (new Set(tables.map((t) => t.n)).size !== tables.length) return { error: 'Each table needs its own number.' };
   return { cols, rows, cells, tables };
@@ -618,19 +633,35 @@ async function saveRoom(req, res, body, tasterId) {
     const has = await sb('/floor_tables?select=turned&limit=1');
     if (!has.ok && (has.status === 400 || has.status === 404)) return res.status(503).json({ error: NEEDS_SQL_33, reason: 'migration33' });
   }
+  if (room.tables.some((t) => t.label)) {
+    // r73: before migration 50 the names would be lost: say so instead
+    const has = await sb('/floor_tables?select=label&limit=1');
+    if (!has.ok && (has.status === 400 || has.status === 404)) return res.status(503).json({ error: NEEDS_SQL_50, reason: 'migration50' });
+  }
   const r = await rpc('hf_map_save', { p_restaurant: who.rid, p_area: areaId, p_cols: room.cols, p_rows: room.rows,
     p_cells: room.cells, p_tables: room.tables, p_version: version, p_by: tasterId });
   if (!r) return res.status(502).json({ error: 'Could not save the room. Please try again.' });
   if (!r.ok) {
-    const [why, n] = String(r.reason || '').split(':');
+    const [why, raw] = String(r.reason || '').split(':');
+    let n = raw;
+    const mine = room.tables.find((t) => String(t.n) === raw);
+    if (mine && mine.label) n = mine.label;
+    else if (why === 'busy' && raw) {
+      // a busy table taken out of the drawing: its name as it is on the map now
+      const got = await sb(`/floor_tables?restaurant_id=eq.${who.rid}&number=eq.${Number(raw)}&select=*&limit=1`);
+      if (got.ok && Array.isArray(got.data) && got.data[0] && got.data[0].label) n = got.data[0].label;
+    }
     const words = {
       migration: NEEDS_SQL,
       no_room: 'That room is not there any more.',
       changed: 'Someone saved this room a moment ago. Close it and open it again to see theirs, then make your change.',
-      number_taken: `Table ${n} is already in another room. Each number is used once in the restaurant: choose another.`,
+      number_taken: n !== raw ? `Table ${n} has number ${raw}, and number ${raw} is already in another room. Each number is used once in the restaurant: choose another number.`
+        : `Table ${n} is already in another room. Each number is used once in the restaurant: choose another.`,
       same_number: `Two tables are number ${n}. Each table needs its own number.`,
       outside: `Table ${n} is outside the room.`,
       busy: `Table ${n} is busy now, so it cannot be taken out. Free it on the map first.`,
+      same_label: `Two tables are named ${n}. Each table needs its own name.`,
+      label_taken: `The name ${n} is already on a table in another room. Each name is used once in the restaurant: choose another.`,
     };
     return res.status(r.reason === 'migration' ? 503 : 409).json({ error: words[why] || 'Could not save the room.', reason: why });
   }
@@ -642,6 +673,7 @@ async function saveRoom(req, res, body, tasterId) {
 
 // ── SMALL THINGS ─────────────────────────────────────────────────────────────
 function people(n) { return n + (n === 1 ? ' person' : ' people'); }
+function seatsWord(n) { return n + (n === 1 ? ' seat' : ' seats'); }
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
 // One of staff.js's actions, answered here instead of to the phone.
