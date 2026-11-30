@@ -1836,6 +1836,7 @@ async function loadDishes(){
     if(!res.ok) throw new Error('Could not load the menu ('+res.status+').');
     DISHES_ROWS = await res.json();
     DISHES_LOADED = true;
+    await frLoadKinds();
   }catch(e){
     DISHES_ERROR = e.message;
   }
@@ -3003,6 +3004,50 @@ function allergenSection(d){
     + '</div>';
 }
 
+// ── Fork's Rating's dish search (29 Nov 2026, migration 51) ──
+// Each dish has a kind there (Steak, Tacos, Margaritas…), the same list as the table fr_categories. The database picks it
+// from the dish's name; only Seb's Analytics (the platform admin) sees it here and may choose another one.
+const FR_KINDS = [
+  ['steak', 'Steak'], ['tacos', 'Tacos'], ['burgers', 'Burgers'], ['seafood', 'Fish & Seafood'], ['chicken', 'Chicken'], ['pork', 'Pork'],
+  ['beef', 'Beef'], ['wings', 'Wings'], ['burritos', 'Burritos'], ['enchiladas', 'Enchiladas'], ['quesadillas', 'Quesadillas'], ['fajitas', 'Fajitas'],
+  ['nachos', 'Nachos'], ['empanadas', 'Empanadas'], ['sandwiches', 'Sandwiches'], ['pasta', 'Pasta'], ['pizza', 'Pizza'], ['salads', 'Salads'],
+  ['soups', 'Soups'], ['brunch', 'Brunch & Eggs'], ['small-plates', 'Small Plates'], ['sides', 'Sides'], ['desserts', 'Desserts'], ['more-food', 'More Dishes'],
+  ['margaritas', 'Margaritas'], ['mojitos', 'Mojitos'], ['cocktails', 'Cocktails'], ['frozen', 'Frozen Drinks'], ['sangria', 'Sangria'], ['beer', 'Beer'],
+  ['wine', 'Wine'], ['tequila', 'Tequila & Mezcal'], ['whiskey', 'Whiskey'], ['vodka', 'Vodka'], ['rum', 'Rum'], ['gin', 'Gin'],
+  ['spirits', 'More Spirits'], ['shots', 'Shots'], ['party', 'Towers & Pitchers'], ['no-alcohol', 'Non-alcoholic'],
+];
+let FR_READY = false;
+const frPlat = () => !!(ACCESS && ACCESS.isPlatformAdmin);
+async function frLoadKinds(){
+  FR_READY = false;
+  if(!frPlat() || !RESTAURANT) return;
+  try{
+    const r = await fetch(SUPABASE_URL+'/rest/v1/dishes?restaurant_id=eq.'+RESTAURANT.id+'&select=id,fr_category,fr_category_set',
+      {headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}});
+    if(!r.ok) return;                                    // before migration 51: nothing to show
+    const by = {}; (await r.json()).forEach(x => { by[x.id] = x; });
+    DISHES_ROWS.forEach(d => { const x = by[d.id]; if(x){ d.fr_category = x.fr_category; d.fr_category_set = x.fr_category_set; } });
+    FR_READY = true;
+  }catch(e){}
+}
+function frKindLabel(k){ const f = FR_KINDS.find(x => x[0] === k); return f ? f[1] : '—'; }
+function frKindField(d){
+  if(!frPlat() || !FR_READY || !('fr_category' in d)) return '';
+  const auto = !d.fr_category_set;
+  return '<div class="m-field fr-kind"><div class="m-field-label">Fork’s Rating · dish search <small>only Seb’s Analytics sees this</small></div>'
+    + '<select class="m-input" id="fr-kind-'+d.id+'" aria-label="The kind of this dish on Fork’s Rating" onchange="frSaveKind('+d.id+', this.value)">'
+    + '<option value=""'+(auto?' selected':'')+'>Automatic (from its name): '+esc(frKindLabel(auto ? d.fr_category : null))+'</option>'
+    + FR_KINDS.map(([k, l]) => '<option value="'+k+'"'+(!auto && d.fr_category === k ? ' selected' : '')+'>'+esc(l)+'</option>').join('')
+    + '</select><div class="pk-note">'+(auto ? 'Found under <b>'+esc(frKindLabel(d.fr_category))+'</b> on forksrating.com, from its name. Choose another kind to fix it.'
+      : 'Chosen by hand: <b>'+esc(frKindLabel(d.fr_category))+'</b>. “Automatic” lets its name choose again.')+'</div></div>';
+}
+async function frSaveKind(id, value){
+  const d = rowFor(id); const keep = d ? { fr_category: d.fr_category, fr_category_set: d.fr_category_set } : null;
+  const ok = await save(id, { fr_category: value || '' });
+  if(!ok && d && keep) Object.assign(d, keep);
+  if(ok) showToast(value ? 'On Fork’s Rating: ' + frKindLabel(value) + '.' : 'On Fork’s Rating: automatic, from its name.');
+}
+
 function classifySection(d){
   const open = groupOpen(d.id, 'cls');
   const filled = CLASSIFY_FIELDS.filter(([k]) => d[k]).length;
@@ -3016,7 +3061,7 @@ function classifySection(d){
     +   '<span class="m-group-sum">'+filled+' of '+CLASSIFY_FIELDS.length+' filled</span></div>'
     +   '<span class="m-group-caret">&#9656;</span>'
     + '</div>'
-    + '<div class="m-group-body">'+body+'</div>'
+    + '<div class="m-group-body">'+frKindField(d)+body+'</div>'
     + '</div>';
 }
 

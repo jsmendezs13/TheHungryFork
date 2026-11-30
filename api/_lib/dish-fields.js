@@ -89,3 +89,17 @@ export const HAPPY_HOUR_PRICE = 'happy_hour_price';
 // r72 (migration 49): which menu a dish is on. 'main' = the menu (and the Happy Hour too, at its Happy Hour price, when
 // it has one); 'brunch' = only on the Brunch; 'happy-hour' = only in the Happy Hour (at its price).
 export const MENUS = ['main', 'brunch', 'happy-hour'];
+
+// ── Fork's Rating: the kinds of dishes for the dish search (29 Nov 2026, migration 51) ───────────────────
+// The same keys as the table fr_categories. Seb's Analytics chooses a dish's kind by hand in Manager (only the platform
+// admin); otherwise the database picks it from the dish's name (fr_guess_category). Restaurants never have to.
+export const FR_CATEGORIES = [
+  ['steak', 'Steak'], ['tacos', 'Tacos'], ['burgers', 'Burgers'], ['seafood', 'Fish & Seafood'], ['chicken', 'Chicken'], ['pork', 'Pork'],
+  ['beef', 'Beef'], ['wings', 'Wings'], ['burritos', 'Burritos'], ['enchiladas', 'Enchiladas'], ['quesadillas', 'Quesadillas'], ['fajitas', 'Fajitas'],
+  ['nachos', 'Nachos'], ['empanadas', 'Empanadas'], ['sandwiches', 'Sandwiches'], ['pasta', 'Pasta'], ['pizza', 'Pizza'], ['salads', 'Salads'],
+  ['soups', 'Soups'], ['brunch', 'Brunch & Eggs'], ['small-plates', 'Small Plates'], ['sides', 'Sides'], ['desserts', 'Desserts'], ['more-food', 'More Dishes'],
+  ['margaritas', 'Margaritas'], ['mojitos', 'Mojitos'], ['cocktails', 'Cocktails'], ['frozen', 'Frozen Drinks'], ['sangria', 'Sangria'], ['beer', 'Beer'],
+  ['wine', 'Wine'], ['tequila', 'Tequila & Mezcal'], ['whiskey', 'Whiskey'], ['vodka', 'Vodka'], ['rum', 'Rum'], ['gin', 'Gin'],
+  ['spirits', 'More Spirits'], ['shots', 'Shots'], ['party', 'Towers & Pitchers'], ['no-alcohol', 'Non-alcoholic'],
+];
+export const FR_CATEGORY_KEYS = FR_CATEGORIES.map(([k]) => k);

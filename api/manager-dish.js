@@ -30,7 +30,7 @@
 
 import { makeLimiter, allow, keyFor } from './_lib/auth.js';
 import { tasterIdFromRequest, loadAccess, canEditDishes, sb, accessProblem } from './_lib/roles.js';
-import { TEXT_FIELDS, isAllergen, DRINK_KINDS, PAIRINGS, DRINK_PRICES, HAPPY_HOUR_PRICE, MENUS } from './_lib/dish-fields.js';
+import { TEXT_FIELDS, isAllergen, DRINK_KINDS, PAIRINGS, DRINK_PRICES, HAPPY_HOUR_PRICE, MENUS, FR_CATEGORY_KEYS } from './_lib/dish-fields.js';
 import { tellChange, describeDish } from './_lib/changes.js';     // r43: a notification to the owners and managers
 
 // Generous, because a manager marking a busy Friday night sold out will click
@@ -150,6 +150,19 @@ export default async function handler(req, res) {
   }
 
   const patch = {};
+  // 29 Nov 2026 (migration 51): the dish's kind in Fork's Rating's dish search. Only Seb's Analytics chooses it ('' = the
+  // database picks it from the name again). It is not the restaurant's menu, so the restaurant is not told about it.
+  let frOnly = false;
+  if ('fr_category' in changes) {
+    if (!access.isPlatformAdmin) return res.status(403).json({ error: "Only Seb's Analytics chooses a dish's kind on Fork's Rating." });
+    if (!('fr_category' in before)) return res.status(409).json({ error: "The dish search on Fork's Rating is not set up yet: migration 51 has not been run." });
+    const k = changes.fr_category === null ? '' : String(changes.fr_category).trim();
+    if (k && !FR_CATEGORY_KEYS.includes(k)) return res.status(400).json({ error: 'That kind of dish is not on the list.' });
+    patch.fr_category = k || null;
+    patch.fr_category_set = !!k;
+    delete changes.fr_category;
+    frOnly = !Object.keys(changes).length;
+  }
   for (const [field, raw] of Object.entries(changes)) {
     const result = clean(field, raw);
     if (!result.ok) return res.status(400).json({ error: result.error });
@@ -245,6 +258,7 @@ export default async function handler(req, res) {
   // touching anything should not fill the log with noise.
   try {
     const rows = Object.entries(patch)
+      .filter(([column]) => !column.startsWith('fr_'))           // Fork's Rating's kind is not the restaurant's menu
       .filter(([column, value]) => String(before[column] ?? '') !== String(value ?? ''))
       .map(([column, value]) => ({
         dish_id:         id,
@@ -265,7 +279,9 @@ export default async function handler(req, res) {
   }
 
   console.log('[manager-dish] taster', tasterId, 'dish', id, Object.keys(patch).join(','));
-  const what = describeDish(before, patch);
+  if (frOnly) return res.status(200).json({ success: true, dish: updated.data[0] });
+  const { fr_category: _frc, fr_category_set: _frs, ...menuPatch } = patch;
+  const what = describeDish(before, menuPatch);
   if (what) await tellChange(restaurantId, tasterId, what, { dish: id });
   return res.status(200).json({ success: true, dish: updated.data[0] });
 }
