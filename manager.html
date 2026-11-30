@@ -2257,13 +2257,16 @@ function menuGroups(rows){
   const extra = [...new Set(rows.map(dishKeyOf).filter(k => known.indexOf(k) < 0))];
   const food = DISH_GROUPS.filter(g => g[0] !== 'drinks').concat(extra.map(k => [k, label(k)]))
     .map(g => ({ key:g[0], label:partLabel(g[0], g[1]), side:'food', list:rows.filter(d => dishKeyOf(d) === g[0]) }));
-  const drinks = rows.filter(isDrinkRow);
+  // r76 (30 Nov, Sebastian: "In Lunch you set bottomless drinks"): a drink only on the Brunch is in the Brunch's drinks
+  // (Havana's "Bottomless"), as the menu shows it, not in a kind of drink (Bottomless Drinks has none: it was in Sin Alcohol)
+  const drinks = rows.filter(d => isDrinkRow(d) && d.menu !== 'brunch'), brunchDrinks = rows.filter(d => isDrinkRow(d) && d.menu === 'brunch');
   const kinds = [].concat(...DRINK_GROUPS.map(g => g[2]));
   const dg = DRINK_GROUPS.map(g => ({ key:g[0], label:partLabel(g[0].slice(7), g[1]), side:'drinks',
       list:drinks.map((d, i) => ({ d, i })).filter(x => g[2].indexOf(x.d.drink_kind) >= 0)
                  .sort((a, b) => (g[0] === 'drinks:spirits' ? SPIRIT_ORDER.indexOf(a.d.drink_kind) - SPIRIT_ORDER.indexOf(b.d.drink_kind) : 0) || a.i - b.i)
                  .map(x => x.d) }))
-    .concat([{ key:'drinks:other', label:partLabel('drinks-other', 'Other drinks'), side:'drinks', list:drinks.filter(d => kinds.indexOf(d.drink_kind) < 0) }]);
+    .concat([{ key:'drinks:other', label:partLabel('drinks-other', 'Other drinks'), side:'drinks', list:drinks.filter(d => kinds.indexOf(d.drink_kind) < 0) }],
+            [{ key:'drinks:brunch-drinks', label:partLabel('brunch-drinks', 'Brunch Drinks'), side:'drinks', list:brunchDrinks }]);   // r76
   return { food:food.filter(g => g.list.length), drinks:dg.filter(g => g.list.length) };
 }
 function groupOf(key){ const g = menuGroups(DISHES_ROWS); return g.food.concat(g.drinks).find(x => x.key === key) || null; }
@@ -2381,13 +2384,21 @@ let CS = { busy:false };
 const caveKeyOfGroup = k => k === 'drinks:other' ? 'drinks-other' : k.indexOf('drinks:') === 0 ? k.slice(7) : k;
 function caveRank(order, groupKey){ const i = order.indexOf(caveKeyOfGroup(groupKey)); return i < 0 ? 999 : i; }
 const CAVE_AFTER = { sandwiches:'entree', tacos:'sandwiches', classics:'cocktails' };   // r72
+// r76: the drinks have their own Happy Hour tab on the menu (menu.html dTabHas), so no Happy Hour door among the Drinks:
+// a drink in the Happy Hour, and the Happy Hour a menu of its own (its days and hours, a dish only in it, or food in it)
+function drinksHHTab(){
+  const rows = DISHES_ROWS.filter(d => !d.is_hidden);
+  if(!rows.some(d => isDrinkRow(d) && inHHRow(d))) return false;
+  const h = TR && TR.hours && TR.hours['happy-hour'];
+  return !!(h && h.length) || rows.some(d => d.menu === 'happy-hour' || (!isDrinkRow(d) && inHHRow(d)));
+}
 function cavesFor(side){
   const top = (TR && TR.top) || {};
   let base;
   if(side === 'drinks'){
     const drinks = DISHES_ROWS.filter(d => isDrinkRow(d) && !d.is_hidden && onMenuRow(d)), has = l => drinks.some(d => l.indexOf(d.drink_kind) >= 0);
     base = [].concat(drinks.some(d => d.is_bartenders_pick) ? ['bartenders-pick'] : [],
-      DISHES_ROWS.some(d => isDrinkRow(d) && !d.is_hidden && inHHRow(d)) ? ['happy-hour'] : [],          // r58; r72: and the drinks only in the Happy Hour
+      DISHES_ROWS.some(d => isDrinkRow(d) && !d.is_hidden && inHHRow(d)) && !drinksHHTab() ? ['happy-hour'] : [],          // r58; r72: and the drinks only in the Happy Hour; r76: not when it is a tab
       DRINK_GROUPS.filter(g => has(g[2])).map(g => g[0].slice(7)),
       drinks.some(d => [].concat(...DRINK_GROUPS.map(g => g[2])).indexOf(d.drink_kind) < 0) ? ['drinks-other'] : [],
       top.drinks > 0 ? ['top-drinks'] : []);
