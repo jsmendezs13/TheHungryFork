@@ -163,6 +163,17 @@ export default async function handler(req, res) {
     delete changes.fr_category;
     frOnly = !Object.keys(changes).length;
   }
+  // 30 Nov 2026 (migration 52): All you can eat on Fork's Rating — 'yes', 'no' or 'auto' (its name and description decide).
+  // Only Seb's Analytics chooses it, and the restaurant is not told either.
+  if ('fr_ayce' in changes) {
+    if (!access.isPlatformAdmin) return res.status(403).json({ error: "Only Seb's Analytics chooses All you can eat on Fork's Rating." });
+    if (!('fr_ayce' in before)) return res.status(409).json({ error: "All you can eat on Fork's Rating is not set up yet: migration 52 has not been run." });
+    const v = String(changes.fr_ayce ?? 'auto').trim().toLowerCase();
+    if (!['yes', 'no', 'auto'].includes(v)) return res.status(400).json({ error: 'All you can eat is yes, no or automatic.' });
+    patch.fr_ayce = v === 'auto' ? null : v === 'yes';
+    delete changes.fr_ayce;
+    frOnly = !Object.keys(changes).length;
+  }
   for (const [field, raw] of Object.entries(changes)) {
     const result = clean(field, raw);
     if (!result.ok) return res.status(400).json({ error: result.error });
@@ -280,7 +291,7 @@ export default async function handler(req, res) {
 
   console.log('[manager-dish] taster', tasterId, 'dish', id, Object.keys(patch).join(','));
   if (frOnly) return res.status(200).json({ success: true, dish: updated.data[0] });
-  const { fr_category: _frc, fr_category_set: _frs, ...menuPatch } = patch;
+  const { fr_category: _frc, fr_category_set: _frs, fr_ayce: _fra, ...menuPatch } = patch;
   const what = describeDish(before, menuPatch);
   if (what) await tellChange(restaurantId, tasterId, what, { dish: id });
   return res.status(200).json({ success: true, dish: updated.data[0] });
