@@ -41,7 +41,7 @@ export const handleOf = (rid) => HANDLES[Number(rid)] || 'yourrestaurant';
 // The parts of its menu in its own words (the same as /site.js labels): the notifications to its managers
 const LABELS = {
   2: { starters: 'Aperitivos', entree: 'Platos Fuertes', salads: 'Ensaladas', sides: 'Algo Más', desserts: 'Postres', drinks: 'Bebidas',
-       cocktails: 'Cócteles', frozen: 'Frozen Cócteles', beers: 'Cervezas', 'drinks-other': 'Sin Alcohol', party: 'Party Drinks',
-       sandwiches: 'Hamburguesas y Sandwiches', tacos: 'Tacos y Más', classics: 'Los Clásicos', brunch: 'Brunch' },   // r76: "Spirits" again (r75 had Licores)
+       cocktails: 'Cócteles', frozen: 'Frozen Cócteles', beers: 'Bottles & Cans', drafts: 'Draft Beer', 'drinks-other': 'Sin Alcohol', party: 'Party Drinks',   // r78
+       sandwiches: 'Hamburguesas y Sandwiches', tacos: 'Tacos y Más', classics: 'Los Clásicos', brunch: 'Brunch', 'brunch-drinks': '90 min Bottomless' },   // r78   // r76: "Spirits" again (r75 had Licores)
 };
 export const partWord = (rid, key, dflt) => (LABELS[Number(rid)] && LABELS[Number(rid)][key]) || dflt;

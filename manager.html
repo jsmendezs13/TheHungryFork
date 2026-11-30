@@ -726,6 +726,7 @@ document.write('<link rel="manifest" href="'+(A.manifest||'/staff-app.json')+'">
   .m-crew .m-codes { margin-top:0; color:var(--text); }
   /* r39: the kind of a drink, and a dish's pairings chosen from the drinks (a row of photos you slide) */
   .pk-note { font-size:.78rem; color:var(--muted); margin-top:.4rem; line-height:1.45; }
+  .linkish { background:none; border:0; padding:0; color:inherit; font:inherit; font-weight:600; text-decoration:underline; cursor:pointer; }   /* 30 Nov: Made with's "Automatic" */
   .pk-seg { display:flex; flex-wrap:wrap; gap:.4rem; }
   .pk-seg.sub { margin-top:.5rem; }
   .pk-pill { border:1px solid var(--border); border-radius:999px; padding:.45rem .85rem; font-size:.82rem; font-family:var(--sans); background:#fff; color:var(--text); cursor:pointer; }
@@ -1807,6 +1808,7 @@ window.addEventListener('hashchange', function(){
 let DRINKS_READY = true;          // r39: false while migration 26 has not been run
 let PRICES_READY = true;          // r40: false while migration 27 has not been run (the drink prices)
 let HH_READY = true;              // r58: false while migration 42 has not been run (the Happy Hour price)
+let BL_READY = true;              // r78: false while migration 53 has not been run (the Bottomless price, Draft Beer)
 let MENUS_READY = true;           // r72: false while migration 49 has not been run (the Brunch and the Happy Hour menus)
 async function loadDishes(){
   DISHES_ERROR = null;
@@ -1824,7 +1826,9 @@ async function loadDishes(){
     // r39: the drinks' columns (migration 26); without them before it is run.
     const R39 = COLS+',drink_kind,is_bartenders_pick,pair_wine_id,pair_cocktail_id';
     const R58 = R39+',price_glass,price_bottle,price_shot,price_mixed,happy_hour_price';
-    let res = await ask(R58+',menu');                                                                   // r72 (migration 49)
+    let res = await ask(R58+',menu,bottomless_price');                                                  // r78 (migration 53)
+    BL_READY = res.ok;
+    if(!res.ok && res.status>=400 && res.status<500) res = await ask(R58+',menu');                      // r72 (migration 49)
     MENUS_READY = res.ok;
     if(!res.ok && res.status>=400 && res.status<500) res = await ask(R58);                              // r58 (migration 42)
     HH_READY = res.ok;
@@ -2247,7 +2251,7 @@ const onBrunchRow = d => d.menu === 'brunch' || (dishKeyOf(d) === 'brunch' && on
 const dishKeyOf = d => String(d.restaurant_category || '').trim().toLowerCase();
 // r40 (Sebastian, 19 Oct 22:14: "separate drinks and food"): the food in its parts, the drinks in theirs — Wines,
 // Cocktails, Beers, Spirits (gin, whiskey, tequila, vodka, rum, other) — as the menu's drinks' carousel shows them.
-const DRINK_GROUPS = [['drinks:wines', 'Wines', ['wine']], ['drinks:cocktails', 'Cocktails', ['cocktail']], ['drinks:classics', 'Classic Cocktails', ['classic']], ['drinks:frozen', 'Frozen Drinks', ['frozen']], ['drinks:beers', 'Beers', ['beer']],
+const DRINK_GROUPS = [['drinks:wines', 'Wines', ['wine']], ['drinks:cocktails', 'Cocktails', ['cocktail']], ['drinks:classics', 'Classic Cocktails', ['classic']], ['drinks:frozen', 'Frozen Drinks', ['frozen']], ['drinks:beers', 'Beers', ['beer']], ['drinks:drafts', 'Draft Beer', ['draft']],
                       ['drinks:spirits', 'Spirits', ['gin', 'whiskey', 'tequila', 'vodka', 'rum', 'spirit']], ['drinks:shots', 'Shots', ['shot']],
                       ['drinks:party', 'Party Drinks', ['party']]];   // r40: Shots; r61: Frozen, Party Drinks
 const SPIRIT_ORDER = ['gin', 'whiskey', 'tequila', 'vodka', 'rum', 'spirit'];
@@ -2370,10 +2374,10 @@ function mgFoldTap(key){
 // and drag it to its place (the arrow keys too); Done saves. A cave taken off the menu shows dimmed here.
 const CAVE_LABEL = { 'chefs-pick':"Chef's Pick", starters:'Appetizers', appetizers:'Appetizers', entree:'Entrées', salads:'Salads', sides:'Sides', desserts:'Desserts',
   drinks:'Drinks', 'top-starters':'Top Rated Appetizers', 'top-entree':'Top Rated Entrées', 'top-salads':'Top Rated Salads', 'bartenders-pick':"Bartender's Pick",
-  wines:'Wines', cocktails:'Cocktails', frozen:'Frozen Drinks', beers:'Beers', spirits:'Spirits', shots:'Shots', party:'Party Drinks', 'drinks-other':'More Drinks', 'top-drinks':'Top Rated Drinks', 'happy-hour':'Happy Hour',
+  wines:'Wines', cocktails:'Cocktails', frozen:'Frozen Drinks', beers:'Beers', drafts:'Draft Beer', spirits:'Spirits', shots:'Shots', party:'Party Drinks', 'drinks-other':'More Drinks', 'top-drinks':'Top Rated Drinks', 'happy-hour':'Happy Hour',
   sandwiches:'Burgers & Sandwiches', tacos:'Tacos & More', classics:'Classic Cocktails' };   // r72
 const CAVE_EMOJI = { 'chefs-pick':'👨‍🍳', drinks:'🍸', 'bartenders-pick':'🍸', 'happy-hour':'🍻', 'top-starters':'⭐', 'top-entree':'⭐', 'top-salads':'⭐', 'top-drinks':'⭐' };
-const CAVE_HIDEABLE = ['starters', 'entree', 'sandwiches', 'tacos', 'salads', 'sides', 'desserts', 'wines', 'cocktails', 'classics', 'frozen', 'beers', 'spirits', 'shots', 'party', 'drinks-other'];   // r72: sandwiches, tacos, classics
+const CAVE_HIDEABLE = ['starters', 'entree', 'sandwiches', 'tacos', 'salads', 'sides', 'desserts', 'wines', 'cocktails', 'classics', 'frozen', 'beers', 'drafts', 'spirits', 'shots', 'party', 'drinks-other'];   // r72: sandwiches, tacos, classics
 const caveLabel = k => k.indexOf('top-') === 0 ? (partLabel(k.slice(4), null) ? 'Top Rated · '+partLabel(k.slice(4), null) : (CAVE_LABEL[k] || k)) : partLabel(k, CAVE_LABEL[k] || k);
 let CAVE_ORDER = { food:[], drinks:[] };               // what the manager saved (empty: the menu's own order)
 let CAVE_HIDDEN = [];                                   // the caves taken off the menu
@@ -2383,7 +2387,7 @@ let CO = CO_IDLE();
 let CS = { busy:false };
 const caveKeyOfGroup = k => k === 'drinks:other' ? 'drinks-other' : k.indexOf('drinks:') === 0 ? k.slice(7) : k;
 function caveRank(order, groupKey){ const i = order.indexOf(caveKeyOfGroup(groupKey)); return i < 0 ? 999 : i; }
-const CAVE_AFTER = { sandwiches:'entree', tacos:'sandwiches', classics:'cocktails' };   // r72
+const CAVE_AFTER = { sandwiches:'entree', tacos:'sandwiches', classics:'cocktails', drafts:'beers' };   // r72; r78: Draft Beer
 // r76: the drinks have their own Happy Hour tab on the menu (menu.html dTabHas), so no Happy Hour door among the Drinks:
 // a drink in the Happy Hour, and the Happy Hour a menu of its own (its days and hours, a dish only in it, or food in it)
 function drinksHHTab(){
@@ -2750,7 +2754,8 @@ function dishCard(d){
     .concat(d.is_chefs_pick ? '<span class="m-flag pick">Chef\'s Pick</span>' : [])
     .concat(d.is_bartenders_pick ? '<span class="m-flag pick">Bartender\'s Pick</span>' : [])
     .concat(d.happy_hour_price != null && onMenuRow(d) ? '<span class="m-flag hh">Happy Hour '+esc(hhMoney(d.happy_hour_price))+'</span>' : [])   // r58; r72: the food too
-    .concat(d.menu === 'brunch' ? '<span class="m-flag hh">Brunch only</span>' : d.menu === 'happy-hour' ? '<span class="m-flag hh">Happy Hour only</span>' : [])   // r72
+    .concat(d.bottomless_price != null && onMenuRow(d) && isDrinkRow(d) ? '<span class="m-flag hh">'+esc(partLabel('brunch-drinks', 'Bottomless'))+' '+esc(hhMoney(d.bottomless_price))+'</span>' : [])   // r78
+    .concat(d.menu === 'brunch' ? '<span class="m-flag hh">'+(isDrinkRow(d) ? esc(partLabel('brunch-drinks', 'Brunch'))+' only' : 'Brunch only')+'</span>' : d.menu === 'happy-hour' ? '<span class="m-flag hh">Happy Hour only</span>' : [])   // r72
     // Visible from the list, because a dish with no allergens declared is the
     // one that needs attention.
     .concat(allergenCount(d) === 0 ? '<span class="m-flag sold">No allergens set</span>' : []);
@@ -2825,7 +2830,18 @@ async function setMenu(id, menu){
   await save(id, { menu });
 }
 function priceFields(d, f){
-  return priceFieldsBase(d, f) + hhField(d);
+  return priceFieldsBase(d, f) + hhField(d) + blField(d);
+}
+// r78 (30 Nov 2026, Sebastian: "as the same button you can add to happy hour please give the option for adding to 90 min
+// bottomless"): a drink of the Menu with a Bottomless price is in the Bottomless too (Havana's "90 min Bottomless", the
+// drinks' Brunch tab), at that price. Like the Happy Hour price.
+function blField(d){
+  if(!isDrinkRow(d) || !onMenuRow(d) || !MENUS_READY) return '';
+  const name = partLabel('brunch-drinks', 'Bottomless');
+  if(!BL_READY) return '<div class="pk-note" style="margin:-.4rem 0 .9rem;">'+esc(name)+' prices are not set up yet: Seb\'s Analytics has to run migration 53.</div>';
+  return '<div class="m-field hh-field"><label class="m-field-label" for="f-'+d.id+'-bottomless_price">'+esc(name)+' price</label>'
+    + '<span class="pz-in hh-in">$<input class="m-input" id="f-'+d.id+'-bottomless_price" type="number" step="0.01" min="0" max="10000" inputmode="decimal" value="'+esc(d.bottomless_price==null?'':d.bottomless_price)+'" oninput="dirty('+d.id+',\'bottomless_price\')" placeholder="—"></span>'
+    + '<div class="pk-note">With a price here, this drink is in the '+esc(name)+' on the menu too, at that price. Leave it empty if it is not in it.</div></div>';
 }
 function priceFieldsBase(d, f){
   const ways = drinkWays(d);
@@ -2867,7 +2883,7 @@ function textFields(d){
 // and the menu shows it in that cave of the drinks' carousel. A dish's pairings are chosen from the drinks on the
 // menu, as photos in a row you slide (option B): the Sommelier's Recommendation from the wines, the Suggested
 // Cocktail from the cocktails; "None" leaves it empty. Each choice saves at once, like the switches.
-const DRINK_KIND_LABEL = { wine:'Wine', cocktail:'Cocktail', classic:'Classic', frozen:'Frozen', beer:'Beer', shot:'Shot', party:'Party Drink', gin:'Gin', whiskey:'Whiskey', tequila:'Tequila', vodka:'Vodka', rum:'Rum', spirit:'Other spirit' };
+const DRINK_KIND_LABEL = { wine:'Wine', cocktail:'Cocktail', classic:'Classic', frozen:'Frozen', beer:'Beer', draft:'Draft beer', shot:'Shot', party:'Party Drink', gin:'Gin', whiskey:'Whiskey', tequila:'Tequila', vodka:'Vodka', rum:'Rum', spirit:'Other spirit' };
 const SPIRITS = [['gin','Gin'],['whiskey','Whiskey'],['tequila','Tequila'],['vodka','Vodka'],['rum','Rum'],['spirit','Other']];
 function isDrinkRow(d){ return dishKeyOf(d) === 'drinks'; }
 function isSpiritKind(k){ return SPIRITS.some(s => s[0] === k); }
@@ -2884,7 +2900,7 @@ function kindField(d){
   const k = d.drink_kind || '', spirit = isSpiritKind(k);
   const pill = (val, label, on) => '<button type="button" class="pk-pill'+(on?' on':'')+'" aria-pressed="'+(on?'true':'false')+'" onclick="setKind('+d.id+',\''+val+'\')">'+label+'</button>';
   return '<div class="m-field" id="kind-'+d.id+'"><div class="m-field-label">Kind of drink</div>'
-    + '<div class="pk-seg">'+pill('wine','Wine',k==='wine')+pill('cocktail','Cocktail',k==='cocktail')+(MENUS_READY||k==='classic'?pill('classic',esc(partLabel('classics','Classic')),k==='classic'):'')+pill('frozen','Frozen',k==='frozen')+pill('beer','Beer',k==='beer')+(PRICES_READY||k==='shot'?pill('shot','Shot',k==='shot'):'')+pill('party','Party Drink',k==='party')+pill(spirit?k:'spirit','Spirit',spirit)+'</div>'
+    + '<div class="pk-seg">'+pill('wine','Wine',k==='wine')+pill('cocktail','Cocktail',k==='cocktail')+(MENUS_READY||k==='classic'?pill('classic',esc(partLabel('classics','Classic')),k==='classic'):'')+pill('frozen','Frozen',k==='frozen')+pill('beer','Beer',k==='beer')+(BL_READY||k==='draft'?pill('draft','Draft beer',k==='draft'):'')+(PRICES_READY||k==='shot'?pill('shot','Shot',k==='shot'):'')+pill('party','Party Drink',k==='party')+pill(spirit?k:'spirit','Spirit',spirit)+'</div>'
     + (spirit ? '<div class="pk-seg sub">'+SPIRITS.map(s => pill(s[0], s[1], k===s[0])).join('')+'</div>' : '')
     + '<div class="pk-note">'+(k ? 'The menu shows it with the '+(spirit?'spirits':k==='frozen'?'frozen drinks':k==='classic'?esc(partLabel('classics','classic cocktails')):DRINK_KIND_LABEL[k].toLowerCase()+'s')+'.' : 'Choose one: the menu shows each drink under its kind.')+'</div></div>';
 }
@@ -3045,26 +3061,81 @@ async function frLoadKinds(){
     if(!a.ok) return;                                    // before migration 52
     const ay = {}; (await a.json()).forEach(x => { ay[x.id] = x.fr_ayce; });
     DISHES_ROWS.forEach(d => { if(d.id in ay) d.fr_ayce = ay[d.id]; });
+    // 30 Nov 2026 (migration 54): Made with — Seb's choice (null: the drink's words decide)
+    const m = await fetch(SUPABASE_URL+'/rest/v1/dishes?restaurant_id=eq.'+RESTAURANT.id+'&select=id,fr_made_with',
+      {headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}});
+    if(!m.ok) return;                                    // before migration 54
+    const mw = {}; (await m.json()).forEach(x => { mw[x.id] = x.fr_made_with; });
+    DISHES_ROWS.forEach(d => { if(d.id in mw) d.fr_made_with = mw[d.id]; });
   }catch(e){}
 }
 // as the database guesses it (migration 52, fr_guess_ayce): the dish's name and description
 const FR_AYCE_WORDS = /(all[ -]you[ -]can[ -](eat|drink))|bottomless|unlimited|endless|ilimitad[oa]s?|barra libre|todo lo que (puedas|quieras)|buffet/i;
 function frAyceField(d){
   if(!('fr_ayce' in d)) return '';
-  const drink = isDrinkRow(d), word = drink ? 'Bottomless (all you can drink)' : 'All you can eat';
-  const guess = FR_AYCE_WORDS.test((d.name || '') + ' ' + (d.description || '')), v = d.fr_ayce === true ? 'yes' : d.fr_ayce === false ? 'no' : 'auto';
+  const drink = isDrinkRow(d), word = drink ? 'All you can drink' : 'All you can eat';   // r78: "instead of Bottomless, set All you can drink"
+  const guess = FR_AYCE_WORDS.test((d.name || '') + ' ' + (d.description || '')) || (drink && onMenuRow(d) && d.bottomless_price != null && Number(d.bottomless_price) > 0);
+  const v = d.fr_ayce === true ? 'yes' : d.fr_ayce === false ? 'no' : 'auto';
   const now = v === 'yes' || (v === 'auto' && guess);
   return '<div class="m-field-label" style="margin-top:12px">'+word+' on Fork’s Rating</div>'
     + '<select class="m-input" id="fr-ayce-'+d.id+'" aria-label="'+esc(word)+' on Fork’s Rating" onchange="frSaveAyce('+d.id+', this.value)">'
-    + '<option value="auto"'+(v==='auto'?' selected':'')+'>Automatic (from its name): '+(guess?'Yes':'No')+'</option>'
+    + '<option value="auto"'+(v==='auto'?' selected':'')+'>Automatic ('+(drink ? 'its name or the '+esc(partLabel('brunch-drinks', 'Bottomless')) : 'from its name')+'): '+(guess?'Yes':'No')+'</option>'
     + '<option value="yes"'+(v==='yes'?' selected':'')+'>Yes</option><option value="no"'+(v==='no'?' selected':'')+'>No</option>'
-    + '</select><div class="pk-note">'+(now ? 'Shown under <b>'+(drink ? 'Bottomless' : 'All you can eat')+'</b> on forksrating.com.' : 'Not under '+(drink ? 'Bottomless' : 'All you can eat')+' on forksrating.com.')+'</div>';
+    + '</select><div class="pk-note">'+(now ? 'Shown under <b>'+word+'</b> on forksrating.com.' : 'Not under '+word+' on forksrating.com.')+'</div>';
+}
+// Made with (migration 54): the spirits, in Sebastian's order, and how the database finds them in a drink's words
+// (migration-54-drink-kinds.sql, fr_guess_made_with — the same rules).
+const FR_MADE = [['vodka', 'Vodka'], ['tequila', 'Tequila'], ['mezcal', 'Mezcal'], ['rum', 'Rum'], ['gin', 'Gin'], ['whiskey', 'Whiskey'],
+                 ['bourbon', 'Bourbon'], ['scotch', 'Scotch'], ['rye', 'Rye'], ['sake', 'Sake'], ['brandy', 'Brandy']];
+const FR_MADE_WORDS = [
+  ['vodka', /(\bvodka\b|smirnoff|absolut|\btito'?s\b|grey goose|ketel one|belvedere|stoli|ciroc|deep eddy)/],
+  ['tequila', /(\btequila\b|don julio|espolon|\bdeleon\b|\bde leon\b|\bpatron\b|casamigos|cuervo|herradura|21 seeds|jalapenos altos|hornitos|cazadores|clase azul|\b1800\b)/],
+  ['mezcal', /(mezcal|del maguey|montelobos)/],
+  ['rum', /(\brum\b|\bron\b|havana club|bacardi|malibu|captain morgan|kraken|appleton|diplomatico|flor de cana|cachaca)/],
+  ['gin', /(\bgin\b|tanqueray|bombay|hendrick'?s|beefeater|gordon'?s|monkey 47|\broku\b)/],
+  ['bourbon', /(bourbon|maker'?s mark|buffalo trace|woodford|jim beam|wild turkey|knob creek|basil hayden|four roses|elijah craig)/],
+  ['scotch', /(scotch|johnnie walker|glenlivet|glenfiddich|macallan|dewar'?s|chivas|laphroaig|lagavulin|talisker|monkey shoulder|balvenie)/],
+  ['rye', /(\brye\b|rittenhouse|whistlepig|old overholt)/],
+  ['whiskey', /(whiske?y|jameson|jack daniel|crown royal|fireball|tullamore|bushmills|seagram)/],
+  ['sake', /(\bsake\b|junmai|nigori|daiginjo|dassai)/],
+  ['brandy', /(brandy|cognac|hennessy|remy martin|courvoisier|\bpisco\b|armagnac|calvados)/]];
+const FR_MADE_NAMES = [['tequila', /(margarita|paloma|cantarito|tequila sunrise)/], ['rum', /(mojito|daiquiri|pina colada|miami vice|blue hawaiian|rum punch|cuba libre|mai tai|hurricane|painkiller)/],
+  ['vodka', /(\bmule|cosmopolitan|cosmo\b|bloody mary|screwdriver|espresso martini|lemon drop|white russian|black russian)/], ['whiskey', /(old fashioned|manhattan|whiske?y sour|pickleback)/],
+  ['gin', /(negroni|gimlet|tom collins|french 75)/], ['brandy', /(sidecar)/]];
+const frPlain = s => ' ' + String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' ';
+function frGuessMade(d){
+  const t = frPlain([d.name, d.description, d.ingredients].filter(Boolean).join(' ')), n = frPlain(d.name), k = String(d.drink_kind || '').toLowerCase();
+  let w = FR_MADE_WORDS.filter(([, re]) => re.test(t)).map(([key]) => key);
+  if(['vodka', 'tequila', 'rum', 'gin', 'whiskey'].includes(k) && !w.includes(k) && !(k === 'tequila' && w.includes('mezcal'))) w.push(k);
+  if(!w.length && !['beer', 'draft', 'wine'].includes(k)) w = FR_MADE_NAMES.filter(([, re]) => re.test(n)).map(([key]) => key);
+  if(w.some(x => ['bourbon', 'scotch', 'rye'].includes(x)) && !w.includes('whiskey')) w.push('whiskey');
+  return FR_MADE.map(([key]) => key).filter(key => w.includes(key));
+}
+function frMadeField(d){
+  if(!isDrinkRow(d) || !('fr_made_with' in d)) return '';
+  const auto = !Array.isArray(d.fr_made_with), now = auto ? frGuessMade(d) : d.fr_made_with;
+  return '<div class="m-field-label" style="margin-top:12px">Made with on Fork’s Rating</div><div class="pk-seg fr-made" role="group" aria-label="Made with on Fork’s Rating">'
+    + FR_MADE.map(([k, l]) => '<button type="button" class="pk-pill'+(now.includes(k)?' on':'')+'" aria-pressed="'+now.includes(k)+'" onclick="frToggleMade('+d.id+',\''+k+'\')">'+l+'</button>').join('')
+    + '</div><div class="pk-note">'+(auto ? (now.length ? 'From its words: <b>'+esc(now.map(k => FR_MADE.find(x => x[0] === k)[1]).join(', '))+'</b>. Tap to change it.' : 'Its words name no spirit. Tap the ones it is made with.')
+      : 'Chosen by hand. <button type="button" class="linkish" onclick="frSaveMade('+d.id+', \'auto\')">Automatic (from its words)</button>')+'</div>';
+}
+function frToggleMade(id, key){
+  const d = rowFor(id); if(!d) return;
+  const now = Array.isArray(d.fr_made_with) ? d.fr_made_with : frGuessMade(d);
+  frSaveMade(id, now.includes(key) ? now.filter(x => x !== key) : now.concat(key));
+}
+async function frSaveMade(id, value){
+  const d = rowFor(id); const keep = d ? d.fr_made_with : undefined;
+  const ok = await save(id, { fr_made_with: value });
+  if(!ok && d) d.fr_made_with = keep;
+  if(ok) showToast(value === 'auto' ? 'On Fork’s Rating: made with, from its words.' : 'On Fork’s Rating: made with ' + (value.length ? value.map(k => FR_MADE.find(x => x[0] === k)[1]).join(', ') : 'no spirit') + '.');
 }
 async function frSaveAyce(id, value){
   const d = rowFor(id); const keep = d ? d.fr_ayce : undefined;
   const ok = await save(id, { fr_ayce: value });
   if(!ok && d) d.fr_ayce = keep;
-  if(ok) showToast(value === 'auto' ? 'On Fork’s Rating: All you can eat from its name.' : value === 'yes' ? 'On Fork’s Rating: All you can eat.' : 'On Fork’s Rating: not All you can eat.');
+  const w = d && isDrinkRow(d) ? 'All you can drink' : 'All you can eat';
+  if(ok) showToast(value === 'auto' ? 'On Fork’s Rating: ' + w + ', automatic.' : value === 'yes' ? 'On Fork’s Rating: ' + w + '.' : 'On Fork’s Rating: not ' + w + '.');
 }
 function frKindLabel(k){ const f = FR_KINDS.find(x => x[0] === k); return f ? f[1] : '—'; }
 function frKindField(d){
@@ -3075,7 +3146,7 @@ function frKindField(d){
     + '<option value=""'+(auto?' selected':'')+'>Automatic (from its name): '+esc(frKindLabel(auto ? d.fr_category : null))+'</option>'
     + FR_KINDS.map(([k, l]) => '<option value="'+k+'"'+(!auto && d.fr_category === k ? ' selected' : '')+'>'+esc(l)+'</option>').join('')
     + '</select><div class="pk-note">'+(auto ? 'Found under <b>'+esc(frKindLabel(d.fr_category))+'</b> on forksrating.com, from its name. Choose another kind to fix it.'
-      : 'Chosen by hand: <b>'+esc(frKindLabel(d.fr_category))+'</b>. “Automatic” lets its name choose again.')+'</div>'+frAyceField(d)+'</div>';
+      : 'Chosen by hand: <b>'+esc(frKindLabel(d.fr_category))+'</b>. “Automatic” lets its name choose again.')+'</div>'+frAyceField(d)+frMadeField(d)+'</div>';
 }
 async function frSaveKind(id, value){
   const d = rowFor(id); const keep = d ? { fr_category: d.fr_category, fr_category_set: d.fr_category_set } : null;
@@ -4193,7 +4264,7 @@ function anyOver(id){
 function collectText(id){
   const d = rowFor(id); if(!d) return {};
   const out = {};
-  ['price', 'price_glass', 'price_bottle', 'price_shot', 'price_mixed', 'happy_hour_price'].forEach(field => {   // r40: and the drink prices; r58: the Happy Hour price
+  ['price', 'price_glass', 'price_bottle', 'price_shot', 'price_mixed', 'happy_hour_price', 'bottomless_price'].forEach(field => {   // r40: and the drink prices; r58: the Happy Hour price; r78: the Bottomless
     const el = document.getElementById('f-'+id+'-'+field);
     if(!el) return;
     // r39: a price may be left empty (no price yet on the menu).
@@ -9511,9 +9582,9 @@ document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && MSG.o
 // Managers and owners (crew do not see this tab). Moderation comes in r53.
 // ════════════════════════════════════════════════════════════════════════════
 const RW_FOOD = [['starters','Appetizers'], ['entree','Entrées'], ['sandwiches','Burgers & Sandwiches'], ['tacos','Tacos & More'], ['salads','Salads'], ['sides','Sides'], ['desserts','Desserts'], ['brunch','Brunch']];   // r72
-const RW_DRINK = [['wine','Wines',['wine']], ['cocktail','Cocktails',['cocktail']], ['classic','Classic Cocktails',['classic']], ['frozen','Frozen Drinks',['frozen']], ['beer','Beers',['beer']],
+const RW_DRINK = [['wine','Wines',['wine']], ['cocktail','Cocktails',['cocktail']], ['classic','Classic Cocktails',['classic']], ['frozen','Frozen Drinks',['frozen']], ['beer','Beers',['beer']], ['draft','Draft Beer',['draft']],
                   ['spirit','Spirits',['gin','whiskey','tequila','vodka','rum','spirit']], ['shot','Shots',['shot']], ['party','Party Drinks',['party']]];   // r61
-const RW_CAVE = { wine:'wines', cocktail:'cocktails', classic:'classics', frozen:'frozen', beer:'beers', spirit:'spirits', shot:'shots', party:'party' };   // r72
+const RW_CAVE = { wine:'wines', cocktail:'cocktails', classic:'classics', frozen:'frozen', beer:'beers', draft:'drafts', spirit:'spirits', shot:'shots', party:'party' };   // r72
 const RW_STEP = 40;
 const RW_KIND_WORDS = { dish:'Dishes', drink:'Drinks', room:'Restaurant' };
 let RW = rwFresh(null);

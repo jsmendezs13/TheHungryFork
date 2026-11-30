@@ -30,7 +30,7 @@
 
 import { makeLimiter, allow, keyFor } from './_lib/auth.js';
 import { tasterIdFromRequest, loadAccess, canEditDishes, sb, accessProblem } from './_lib/roles.js';
-import { TEXT_FIELDS, isAllergen, DRINK_KINDS, PAIRINGS, DRINK_PRICES, HAPPY_HOUR_PRICE, MENUS, FR_CATEGORY_KEYS } from './_lib/dish-fields.js';
+import { TEXT_FIELDS, isAllergen, DRINK_KINDS, PAIRINGS, DRINK_PRICES, HAPPY_HOUR_PRICE, BOTTOMLESS_PRICE, MENUS, FR_CATEGORY_KEYS, FR_MADE_WITH } from './_lib/dish-fields.js';
 import { tellChange, describeDish } from './_lib/changes.js';     // r43: a notification to the owners and managers
 
 // Generous, because a manager marking a busy Friday night sold out will click
@@ -65,7 +65,7 @@ function clean(field, raw) {
     return { ok: true, column: 'sold_out_until', value: raw ? new Date().toISOString() : null };
   }
 
-  if (field === 'price' || DRINK_PRICES.includes(field) || field === HAPPY_HOUR_PRICE) {   // r58: and the Happy Hour price
+  if (field === 'price' || DRINK_PRICES.includes(field) || field === HAPPY_HOUR_PRICE || field === BOTTOMLESS_PRICE) {   // r58: and the Happy Hour price; r78: the Bottomless price
     // r39: a dish may have no price yet (the menu then shows none). r40: the same for a drink's other prices.
     if (raw === null || (typeof raw === 'string' && raw.trim() === '')) return { ok: true, value: null };
     if (typeof raw !== 'number' && typeof raw !== 'string') return { ok: false, error: 'Price must be between 0 and 10000.' };   // r40: not true → $1
@@ -157,7 +157,10 @@ export default async function handler(req, res) {
     if (!access.isPlatformAdmin) return res.status(403).json({ error: "Only Seb's Analytics chooses a dish's kind on Fork's Rating." });
     if (!('fr_category' in before)) return res.status(409).json({ error: "The dish search on Fork's Rating is not set up yet: migration 51 has not been run." });
     const k = changes.fr_category === null ? '' : String(changes.fr_category).trim();
-    if (k && !FR_CATEGORY_KEYS.includes(k)) return res.status(400).json({ error: 'That kind of dish is not on the list.' });
+    // 30 Nov (migration 54): the kinds the database has now (the drinks' changed); this list if it can't be read
+    const listed = await sb('/fr_categories?select=key');
+    const keys = listed.ok && Array.isArray(listed.data) && listed.data.length ? listed.data.map((c) => c.key) : FR_CATEGORY_KEYS;
+    if (k && !keys.includes(k)) return res.status(400).json({ error: 'That kind of dish is not on the list.' });
     patch.fr_category = k || null;
     patch.fr_category_set = !!k;
     delete changes.fr_category;
@@ -172,6 +175,19 @@ export default async function handler(req, res) {
     if (!['yes', 'no', 'auto'].includes(v)) return res.status(400).json({ error: 'All you can eat is yes, no or automatic.' });
     patch.fr_ayce = v === 'auto' ? null : v === 'yes';
     delete changes.fr_ayce;
+    frOnly = !Object.keys(changes).length;
+  }
+  // 30 Nov 2026 (migration 54): what a drink is made with on Fork's Rating — a list of spirits (none is fine), or 'auto' (its
+  // words decide). Only Seb's Analytics chooses it; the restaurant is not told.
+  if ('fr_made_with' in changes) {
+    if (!access.isPlatformAdmin) return res.status(403).json({ error: "Only Seb's Analytics chooses what a drink is made with on Fork's Rating." });
+    if (!('fr_made_with' in before)) return res.status(409).json({ error: "Made with on Fork's Rating is not set up yet: migration 54 has not been run." });
+    const v = changes.fr_made_with;
+    if (v === 'auto' || v === null) patch.fr_made_with = null;
+    else if (Array.isArray(v) && v.length <= FR_MADE_WITH.length && v.every((x) => FR_MADE_WITH.includes(x))) patch.fr_made_with = FR_MADE_WITH.filter((x) => v.includes(x));
+    else return res.status(400).json({ error: 'Made with is a list of spirits from the list, or automatic.' });
+    if (String(before.restaurant_category || '').trim().toLowerCase() !== 'drinks') return res.status(400).json({ error: 'Only a drink is made with a spirit.' });
+    delete changes.fr_made_with;
     frOnly = !Object.keys(changes).length;
   }
   for (const [field, raw] of Object.entries(changes)) {
@@ -201,6 +217,15 @@ export default async function handler(req, res) {
     return res.status(409).json({ error: 'The Happy Hour is not set up yet: migration 42 has not been run.' });
   }
   const isDrink = String(before.restaurant_category || '').trim().toLowerCase() === 'drinks';
+  // r78 (migration 53): the Bottomless price — a drink of the Menu (a drink only on the Brunch is in it at its own price);
+  // and Draft Beer, a kind of drink from migration 53 on
+  if ((BOTTOMLESS_PRICE in patch || patch.drink_kind === 'draft') && !(BOTTOMLESS_PRICE in before)) {
+    return res.status(409).json({ error: patch.drink_kind === 'draft' ? 'Draft Beer is not set up yet: migration 53 has not been run.' : 'The Bottomless is not set up yet: migration 53 has not been run.' });
+  }
+  if (patch[BOTTOMLESS_PRICE] != null) {
+    if (!isDrink) return res.status(400).json({ error: 'Only a drink can be in the Bottomless.' });
+    if ((('menu' in patch ? patch.menu : before.menu) || 'main') !== 'main') return res.status(400).json({ error: 'A drink only on the Brunch or only in the Happy Hour has one price: its own.' });
+  }
   // r72 (Sebastian, 26 Nov: "the $6 tacos"; "add the option … to set an extra Happy Hour price"): food has a Happy Hour
   // price too. A dish with one is in the Happy Hour at that price.
   if (('menu' in patch || patch.drink_kind === 'classic') && !('menu' in before)) {
@@ -291,7 +316,7 @@ export default async function handler(req, res) {
 
   console.log('[manager-dish] taster', tasterId, 'dish', id, Object.keys(patch).join(','));
   if (frOnly) return res.status(200).json({ success: true, dish: updated.data[0] });
-  const { fr_category: _frc, fr_category_set: _frs, fr_ayce: _fra, ...menuPatch } = patch;
+  const { fr_category: _frc, fr_category_set: _frs, fr_ayce: _fra, fr_made_with: _frm, ...menuPatch } = patch;
   const what = describeDish(before, menuPatch);
   if (what) await tellChange(restaurantId, tasterId, what, { dish: id });
   return res.status(200).json({ success: true, dish: updated.data[0] });

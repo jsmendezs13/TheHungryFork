@@ -46,9 +46,9 @@
       lat: 40.70433, lng: -74.01055,
       // The parts of the menu, in Havana's own words (the keys stay the system's)
       labels: { starters: 'Aperitivos', entree: 'Platos Fuertes', salads: 'Ensaladas', sides: 'Algo Más',
-                desserts: 'Postres', drinks: 'Bebidas', cocktails: 'Cócteles', frozen: 'Frozen Cócteles', beers: 'Cervezas', 'drinks-other': 'Sin Alcohol', party: 'Party Drinks',   // r61: Frozen, Party Drinks   // r58: the aguas frescas, the N/A beer, Jarritos
+                desserts: 'Postres', drinks: 'Bebidas', cocktails: 'Cócteles', frozen: 'Frozen Cócteles', beers: 'Bottles & Cans', drafts: 'Draft Beer', 'drinks-other': 'Sin Alcohol', party: 'Party Drinks',   // r78 (30 Nov): the beers in two, "bottles and cans, and draft"   // r61: Frozen, Party Drinks   // r58: the aguas frescas, the N/A beer, Jarritos
                 sandwiches: 'Hamburguesas y Sandwiches', tacos: 'Tacos y Más', classics: 'Los Clásicos',   // r72 (26 Nov: his printed menu)
-                brunch: 'Brunch', 'brunch-drinks': 'Bottomless' },   // r76 (30 Nov, Sebastian: "set spirits instead of licores"): the bottles are "Spirits" again
+                brunch: 'Brunch', 'brunch-drinks': '90 min Bottomless' },   // r78 (30 Nov, Sebastian: "instead of Bottomless, set 90 min Bottomless")   // r76 (30 Nov, Sebastian: "set spirits instead of licores"): the bottles are "Spirits" again
       words: [
         ['123 Stone St, Manhattan, NY', '45 Stone Street, New York, NY 10004'],
         ['Steakhouse · Stone Street, New York', 'Caribbean & Mexican · Stone Street, New York'],

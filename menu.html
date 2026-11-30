@@ -1496,14 +1496,14 @@ const MENU_BASE=['chefs-pick','starters','entree','sandwiches','tacos','salads',
 const MENU_IF_ANY=['sandwiches','tacos'];
 const TOP_KEYS={'top-starters':'starters','top-entree':'entree','top-salads':'salads','top-drinks':'drinks'};
 const MAIN_TOPS=['top-starters','top-entree','top-salads'];
-const DRINK_CAVES={'wines':['wine'],'cocktails':['cocktail'],'classics':['classic'],'frozen':['frozen'],'beers':['beer'],'spirits':['gin','whiskey','tequila','vodka','rum','spirit'],'shots':['shot'],'party':['party']};   // r40: Shots; r61 (24 Nov, Sebastian: "separar los frozen de los cócteles … las torres, la cubeta y la pitcher … party drinks")
-const DRINK_KIND_ORDER=['wine','cocktail','classic','frozen','beer','gin','whiskey','tequila','vodka','rum','spirit','shot','party'];
-const KIND_LABEL={wine:'Wine',cocktail:'Cocktail',classic:'Classic',frozen:'Frozen',beer:'Beer',gin:'Gin',whiskey:'Whiskey',tequila:'Tequila',vodka:'Vodka',rum:'Rum',spirit:'Spirit',shot:'Shot',party:'Party Drink'};
+const DRINK_CAVES={'wines':['wine'],'cocktails':['cocktail'],'classics':['classic'],'frozen':['frozen'],'beers':['beer'],'drafts':['draft'],'spirits':['gin','whiskey','tequila','vodka','rum','spirit'],'shots':['shot'],'party':['party']};   // r40: Shots; r61 (24 Nov, Sebastian: "separar los frozen de los cócteles … las torres, la cubeta y la pitcher … party drinks")
+const DRINK_KIND_ORDER=['wine','cocktail','classic','frozen','beer','draft','gin','whiskey','tequila','vodka','rum','spirit','shot','party'];
+const KIND_LABEL={wine:'Wine',cocktail:'Cocktail',classic:'Classic',frozen:'Frozen',beer:'Beer',draft:'Draft Beer',gin:'Gin',whiskey:'Whiskey',tequila:'Tequila',vodka:'Vodka',rum:'Rum',spirit:'Spirit',shot:'Shot',party:'Party Drink'};
 let RING='main';
 let CATEGORY_ORDER=MENU_BASE.concat(MAIN_TOPS);
 const WARP_META={'chefs-pick':{label:"Chef's Pick",emoji:'\u{1F468}\u200D\u{1F373}'},'starters':{label:'Appetizers',emoji:'\u{1F357}'},'entree':{label:'Entr\u00e9es',emoji:'\u{1F969}'},'salads':{label:'Salads',emoji:'\u{1F957}'},'sides':{label:'Sides',emoji:'\u{1F35F}'},'drinks':{label:'Drinks',emoji:'\u{1F964}'},
   'desserts':{label:'Desserts',emoji:'\u{1F370}'},'bartenders-pick':{label:"Bartender's Pick",emoji:'\u{1F378}'},'wines':{label:'Wines',emoji:'\u{1F377}'},
-  'happy-hour':{label:'Happy Hour',emoji:'\u{1F37B}'},'cocktails':{label:'Cocktails',emoji:'\u{1F379}'},'beers':{label:'Beers',emoji:'\u{1F37A}'},'spirits':{label:'Spirits',emoji:'\u{1F943}'},'shots':{label:'Shots',emoji:'\u{1F943}'},'drinks-other':{label:'More Drinks',emoji:'\u{1F964}'},'frozen':{label:'Frozen Drinks',emoji:'\u{1F9CA}'},'party':{label:'Party Drinks',emoji:'\u{1F37E}'},
+  'happy-hour':{label:'Happy Hour',emoji:'\u{1F37B}'},'cocktails':{label:'Cocktails',emoji:'\u{1F379}'},'beers':{label:'Beers',emoji:'\u{1F37A}'},'drafts':{label:'Draft Beer',emoji:'\u{1F37A}'},'spirits':{label:'Spirits',emoji:'\u{1F943}'},'shots':{label:'Shots',emoji:'\u{1F943}'},'drinks-other':{label:'More Drinks',emoji:'\u{1F964}'},'frozen':{label:'Frozen Drinks',emoji:'\u{1F9CA}'},'party':{label:'Party Drinks',emoji:'\u{1F37E}'},
   'top-starters':{label:'Top Rated Appetizers',short:'Appetizers',emoji:'\u{1F357}',top:true},'top-entree':{label:'Top Rated Entr\u00e9es',short:'Entr\u00e9es',emoji:'\u{1F969}',top:true},
   'top-salads':{label:'Top Rated Salads',short:'Salads',emoji:'\u{1F957}',top:true},'top-drinks':{label:'Top Rated Drinks',short:'Drinks',emoji:'\u{1F964}',top:true},
   // r72: the new parts, and the parts of the Brunch and the Happy Hour
@@ -1634,7 +1634,7 @@ setInterval(()=>{if(MENU_BUILT)tabsPaint();},60000);      // the dot moves when 
 // r40 (Sebastian, 19 Oct 23:57 and 20 Oct 01:02): what comes first, as the manager chose (Manager → Menu); the caves
 // he has not placed (a new one) follow in the menu's own order. A cave he took off the menu is not a door (its dishes
 // stay: a link to one still opens it); never all of them.
-const CAVE_AFTER={'sandwiches':'entree','tacos':'sandwiches','classics':'cocktails'};
+const CAVE_AFTER={'sandwiches':'entree','tacos':'sandwiches','classics':'cocktails','drafts':'beers'};   // r78: Draft Beer after the bottles and cans
 function caveOrderApply(keys,side){
   const co=(typeof HF_HOURS!=='undefined'&&HF_HOURS.caveOrder)||{};
   const o=co[side]||[],hid=co.hidden||[];
@@ -1879,7 +1879,7 @@ function caveListFor(key){
   if(hb)return hhDrinks().filter(d=>hb==='drinks-other'?!DRINK_KIND_ORDER.includes(d.kind):DRINK_CAVES[hb].includes(d.kind));
   if(key==='hh-food')return DISHES.filter(d=>d.category!=='drinks'&&inHH(d));             // r72: the Happy Hour's food
   if(key==='brunch')return DISHES.filter(d=>d.category!=='drinks'&&(d.menu==='brunch'||(d.category==='brunch'&&onMenu(d))));
-  if(key==='brunch-drinks')return DISHES.filter(d=>d.category==='drinks'&&d.menu==='brunch');
+  if(key==='brunch-drinks')return blDrinks();                                              // r78: and the Menu's drinks in the Bottomless
   if(DRINK_CAVES[key])return drinksAll().map((d,i)=>({d,i})).filter(x=>DRINK_CAVES[key].includes(x.d.kind))
     .sort((a,b)=>DRINK_KIND_ORDER.indexOf(a.d.kind)-DRINK_KIND_ORDER.indexOf(b.d.kind)||a.i-b.i).map(x=>x.d);
   if(key==='drinks-other')return drinksAll().filter(d=>!DRINK_KIND_ORDER.includes(d.kind));
@@ -1890,6 +1890,12 @@ function caveListFor(key){
 // Happy Hour price, in the drinks' own order (cocktails, beers…), each at its Happy Hour price. CAVE_KEY: the part of the
 // menu the dish page is in now (caveSetCat), so the page knows to show the Happy Hour price.
 function hhKindRank(d){const i=DRINK_KIND_ORDER.indexOf(d.kind);return i<0?DRINK_KIND_ORDER.length:i;}
+// r78 (30 Nov 2026, Sebastian: "in Havana instead of Bottomless, set 90 min Bottomless, and add all the drinks that
+// participate … one by one, same price"; "as the same button you can add to happy hour"): the Bottomless (the drinks'
+// Brunch tab): the drinks only on the Brunch, and the Menu's drinks with a Bottomless price (migration 53), each at its
+// Bottomless price. A drink with no kind (the line that says what the Bottomless is) first, then in the drinks' order.
+function inBL(d){return d.category==='drinks'&&(d.menu==='brunch'||(onMenu(d)&&d.blPrice!=null));}
+function blDrinks(){return DISHES.map((d,i)=>({d,i})).filter(x=>inBL(x.d)).sort((a,b)=>(a.d.kind?hhKindRank(a.d):-1)-(b.d.kind?hhKindRank(b.d):-1)||a.i-b.i).map(x=>x.d);}
 let CAVE_KEY=null;
 function caveSetCat(key){CAVE_KEY=key;document.getElementById('cave-cat').textContent=WARP_META[key].label;}
 function hhWhen(){return typeof HF_HOURS!=='undefined'&&typeof HF_HOURS.happyHour==='string'?HF_HOURS.happyHour:'';}
@@ -1897,6 +1903,7 @@ function hhMoney(n){return '$'+(Number.isInteger(n)?n:n.toFixed(2));}
 // The price of a drink where it is shown: in the Happy Hour, its Happy Hour price with the regular one after it (small);
 // anywhere else, the regular price (dishPriceText).
 function dishPriceHTML(d,key){
+  if(key==='brunch-drinks'&&d&&d.blPrice!=null&&onMenu(d))return `<span class="hh-now">${hhMoney(d.blPrice)}</span>`;   // r78: the Bottomless price
   if(hhKey(key)&&d&&d.hhPrice!=null&&onMenu(d)){                 // r72: the Happy Hour's tab too (a dish only in the Happy Hour has one price)
     const reg=dishPriceText(d);
     return `<span class="hh-now">${hhMoney(d.hhPrice)}</span>${reg?` <span class="hh-was">regular ${hfEsc(reg)}</span>`:''}`;
@@ -2008,11 +2015,14 @@ function caveHHPrice(d){
   if(hh)return `<div class="cave-hh-tag">Happy Hour</div><div class="cave-dish-price cave-hh-price">${onMenu(d)?dishPriceHTML(d,'happy-hour'):`<span class="hh-now">${hfEsc(reg)}</span>`}</div>`
     +(when?`<div class="cave-hh-when">${hfEsc(when)}</div>`:'');
   if(d.menu==='brunch'||CAVE_KEY==='brunch'||CAVE_KEY==='brunch-drinks'){
-    const bw=brunchWhen();
-    return `<div class="cave-hh-tag">Brunch</div>`+(reg?`<div class="cave-dish-price">${reg}</div>`:'')+(bw?`<div class="cave-hh-when">${hfEsc(bw)}</div>`:'');
+    const bw=brunchWhen(),bl=CAVE_KEY==='brunch-drinks'||(d.category==='drinks'&&d.menu==='brunch');   // r78: the Bottomless, by its name
+    return `<div class="cave-hh-tag">${bl?hfEsc(WARP_META['brunch-drinks'].label):'Brunch'}</div>`
+      +(bl&&onMenu(d)&&d.blPrice!=null?`<div class="cave-dish-price cave-hh-price">${dishPriceHTML(d,'brunch-drinks')}</div>`:reg?`<div class="cave-dish-price">${reg}</div>`:'')
+      +(bw?`<div class="cave-hh-when">${hfEsc(bw)}</div>`:'');
   }
   return (reg?`<div class="cave-dish-price">${reg}</div>`:'')
-    +(d.hhPrice!=null&&onMenu(d)&&servedHas('happy-hour')?`<div class="cave-hh-line">Happy Hour ${hhMoney(d.hhPrice)}${when?' &middot; '+hfEsc(when):''}</div>`:'');
+    +(d.hhPrice!=null&&onMenu(d)&&servedHas('happy-hour')?`<div class="cave-hh-line">Happy Hour ${hhMoney(d.hhPrice)}${when?' &middot; '+hfEsc(when):''}</div>`:'')
+    +(d.category==='drinks'&&d.blPrice!=null&&onMenu(d)&&servedHas('brunch')?`<div class="cave-hh-line">${hfEsc(WARP_META['brunch-drinks'].label)} ${hhMoney(d.blPrice)}${brunchWhen()?' &middot; '+hfEsc(brunchWhen()):''}</div>`:'');   // r78
 }
 function caveGradeBlock(){
   const g=typeof hfGrade==='function'?hfGrade():null;
