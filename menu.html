@@ -500,6 +500,13 @@
     font-family:var(--sans); font-size:.7rem; font-weight:700; letter-spacing:.24em; text-transform:uppercase; color:var(--white); background:rgba(20,13,9,.75); border-radius:999px; padding:.3rem .75rem;
     display:flex; align-items:center; gap:.45rem; }                                   /* 24 Nov: only ← SPIN → */
   .cw-hint b { font-weight:inherit; margin-right:-.24em; } .cw-sa { width:1.9em; height:.95em; flex:none; } .cw-sa.r { transform:scaleX(-1); }
+  /* r81 (1 Dec 2026, Sebastian: "those arrows don't move if I touch them, I need they move the circle if I touch them"):
+     the two arrows beside SPIN are buttons; each tap turns the wheel one place the way its arrow points (as a finger would) */
+  .cw-sb { pointer-events:auto; display:flex; align-items:center; justify-content:center; min-width:44px; min-height:40px; margin:-.75rem -.55rem; padding:0;
+    border:0; background:none; color:inherit; font:inherit; cursor:pointer; border-radius:999px; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+  .cw-sb .cw-sa { width:1.9em; height:.95em; transition:transform .15s ease; }
+  .cw-sb:hover .cw-sa.l, .cw-sb:active .cw-sa.l { transform:scale(1.18); } .cw-sb:hover .cw-sa.r, .cw-sb:active .cw-sa.r { transform:scaleX(-1) scale(1.18); }
+  .cw-sb:focus-visible { outline:2px solid currentColor; outline-offset:-4px; }
   /* 24 Nov 2026 (Sebastian, his phone: "people need to see both Share and Reserve immediately … move the wheel down a
      little"): on a phone the Wheel's dish page shows the price and Share / Reserve above the wheel — the words under the
      dots go (the dots stay), the photo gives up the height it needs, the wheel sits lower. */
@@ -1269,12 +1276,12 @@
   <div id="cave-swheel" hidden role="group" aria-label="The parts of the menu on a wheel: spin it for another part">
     <div class="cw-ptr" aria-hidden="true"></div>
     <div class="cw-disc"><div class="cw-leaf" aria-hidden="true"></div><div class="cw-spots" id="sw-spots"></div></div>
-    <div class="cw-hint"><svg class="cw-sa l" viewBox="0 0 40 20" aria-hidden="true"><path d="M36 6C26 2 12 4 6 14M12.4 11.1 6 14 5.5 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Spin</b><svg class="cw-sa r" viewBox="0 0 40 20" aria-hidden="true"><path d="M36 6C26 2 12 4 6 14M12.4 11.1 6 14 5.5 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="cw-hint"><button type="button" class="cw-sb" data-go="1" aria-label="Turn the wheel to the left: the next part"><svg class="cw-sa l" viewBox="0 0 40 20" aria-hidden="true"><path d="M36 6C26 2 12 4 6 14M12.4 11.1 6 14 5.5 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b>Spin</b><button type="button" class="cw-sb" data-go="-1" aria-label="Turn the wheel to the right: the part before"><svg class="cw-sa r" viewBox="0 0 40 20" aria-hidden="true"><path d="M36 6C26 2 12 4 6 14M12.4 11.1 6 14 5.5 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   </div>
   <div id="cave-wheel" hidden role="group" aria-label="The dishes on a wheel">
     <div class="cw-ptr" aria-hidden="true"></div>
     <div class="cw-disc"><div class="cw-leaf" aria-hidden="true"></div><div class="cw-spots" id="cw-spots"></div></div>
-    <div class="cw-hint"><svg class="cw-sa l" viewBox="0 0 40 20" aria-hidden="true"><path d="M36 6C26 2 12 4 6 14M12.4 11.1 6 14 5.5 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Spin</b><svg class="cw-sa r" viewBox="0 0 40 20" aria-hidden="true"><path d="M36 6C26 2 12 4 6 14M12.4 11.1 6 14 5.5 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="cw-hint"><button type="button" class="cw-sb" data-go="1" aria-label="Turn the wheel to the left: the next dish"><svg class="cw-sa l" viewBox="0 0 40 20" aria-hidden="true"><path d="M36 6C26 2 12 4 6 14M12.4 11.1 6 14 5.5 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b>Spin</b><button type="button" class="cw-sb" data-go="-1" aria-label="Turn the wheel to the right: the dish before"><svg class="cw-sa r" viewBox="0 0 40 20" aria-hidden="true"><path d="M36 6C26 2 12 4 6 14M12.4 11.1 6 14 5.5 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   </div>
 </div>
 <!-- END 3D WARP MENU -->
@@ -2018,7 +2025,8 @@ function caveHHPrice(d){
     const bw=brunchWhen(),bl=CAVE_KEY==='brunch-drinks'||(d.category==='drinks'&&d.menu==='brunch');   // r78: the Bottomless, by its name
     return `<div class="cave-hh-tag">${bl?hfEsc(WARP_META['brunch-drinks'].label):'Brunch'}</div>`
       +(bl&&onMenu(d)&&d.blPrice!=null?`<div class="cave-dish-price cave-hh-price">${dishPriceHTML(d,'brunch-drinks')}</div>`:reg?`<div class="cave-dish-price">${reg}</div>`:'')
-      +(bw?`<div class="cave-hh-when">${hfEsc(bw)}</div>`:'');
+      +(bw?`<div class="cave-hh-when">${hfEsc(bw)}</div>`:'')
+      +(bl&&window.HF_SITE&&HF_SITE.bottomlessNote?`<div class="cave-hh-when cave-bl-note">${hfEsc(HF_SITE.bottomlessNote)}</div>`:'');   // r81: its rule ("With a brunch entrée")
   }
   return (reg?`<div class="cave-dish-price">${reg}</div>`:'')
     +(d.hhPrice!=null&&onMenu(d)&&servedHas('happy-hour')?`<div class="cave-hh-line">Happy Hour ${hhMoney(d.hhPrice)}${when?' &middot; '+hfEsc(when):''}</div>`:'')
@@ -2918,10 +2926,11 @@ function cwInit(){
   let on=false,a0=0,cx=0,cy=0,moved=false,pid=null,delta=0;
   const ang=e=>Math.atan2(e.clientY-cy,e.clientX-cx)*180/Math.PI;
   w.addEventListener('pointerdown',e=>{
-    if(e.button>0)return;
+    if(e.button>0||e.target.closest('.cw-sb'))return;      // r81: the arrows by SPIN are buttons (below)
     const r=w.querySelector('.cw-disc').getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;
     a0=ang(e);on=true;moved=false;pid=e.pointerId;delta=0;
   });
+  w.querySelectorAll('.cw-sb').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();cwGo(+b.dataset.go);}));
   w.addEventListener('pointermove',e=>{
     if(!on||e.pointerId!==pid)return;
     let d=ang(e)-a0;d=((d+540)%360)-180;
@@ -2941,7 +2950,7 @@ function cwInit(){
   };
   w.addEventListener('pointerup',end);w.addEventListener('pointercancel',end);
   w.addEventListener('wheel',e=>{e.preventDefault();if(w._at&&Date.now()-w._at<280)return;w._at=Date.now();cwGo((e.deltaY||e.deltaX)>0?1:-1);},{passive:false});
-  w.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();}});
+  w.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.target.closest('.cw-sb')){e.preventDefault();}});   // r81: the arrows answer Enter and Space
 }
 window.addEventListener('resize',()=>{if(caveWheelOn()&&document.getElementById('cave').classList.contains('open'))cwRender(false,0);});
 
@@ -2999,10 +3008,11 @@ function swInit(){
   let on=false,a0=0,cx=0,cy=0,moved=false,pid=null,delta=0;
   const ang=e=>Math.atan2(e.clientY-cy,e.clientX-cx)*180/Math.PI;
   w.addEventListener('pointerdown',e=>{
-    if(e.button>0)return;
+    if(e.button>0||e.target.closest('.cw-sb'))return;      // r81: the arrows by SPIN are buttons (below)
     const r=w.querySelector('.cw-disc').getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;
     a0=ang(e);on=true;moved=false;pid=e.pointerId;delta=0;
   });
+  w.querySelectorAll('.cw-sb').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();swGo(+b.dataset.go);}));
   w.addEventListener('pointermove',e=>{
     if(!on||e.pointerId!==pid)return;
     let d=ang(e)-a0;d=((d+540)%360)-180;
