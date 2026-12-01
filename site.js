@@ -26,7 +26,9 @@
       // r69 (25 Nov 04:06, his two pictures): Check In as the QR-scan sign, and his chef (white on blue) for log in
       corner: { checkin: 'scan', login: '/havana/login-chef.png' },
       bottomlessNote: 'With a brunch entrée',   // r81 (1 Dec): the 90 min Bottomless's rule, under its days and hours (the "Bottomless Drinks" line is not a drink, so it is off the list)
-      sectionWheel: true,  // r69 (25 Nov 04:09, his pick B): the food's dish page changes the part of the menu on a wheel of little caves
+      sectionWheel: true,
+      sectionWheelDrinks: true,   // r83 (1 Dec, Sebastian: "pon como establecimos para la comida moviéndose con la ruleta del fondo"): the drinks' parts on the same wheel
+      otherPriceLines: false,     // r83 (1 Dec, "elimina los mensajes amarillos"): no "Happy Hour $12 · …" / "90 min Bottomless $35 · …" lines under a regular price  // r69 (25 Nov 04:09, his pick B): the food's dish page changes the part of the menu on a wheel of little caves
       logo: '/havana/havana-logo.webp',   // the restaurant's logo, as on its sign (20 Nov; his file Havana_Social_II.png)
       hero: null,          // a photo for the top of the home page (not needed while there is the video)
       heroVideo: '/havana/havana-hero.mp4',  // the top of the home page (20 Nov: his video, graded, the repeat taken out; no sound)

@@ -2028,9 +2028,12 @@ function caveHHPrice(d){
       +(bw?`<div class="cave-hh-when">${hfEsc(bw)}</div>`:'')
       +(bl&&window.HF_SITE&&HF_SITE.bottomlessNote?`<div class="cave-hh-when cave-bl-note">${hfEsc(HF_SITE.bottomlessNote)}</div>`:'');   // r81: its rule ("With a brunch entrée")
   }
+  // r83 (1 Dec, Sebastian: "elimina los mensajes amarillos"): a site can leave out the lines about the Happy Hour and the
+  // 90 min Bottomless under the regular price (site.js otherPriceLines: false); their tabs still show those prices.
+  const lines=!(window.HF_SITE&&HF_SITE.otherPriceLines===false);
   return (reg?`<div class="cave-dish-price">${reg}</div>`:'')
-    +(d.hhPrice!=null&&onMenu(d)&&servedHas('happy-hour')?`<div class="cave-hh-line">Happy Hour ${hhMoney(d.hhPrice)}${when?' &middot; '+hfEsc(when):''}</div>`:'')
-    +(d.category==='drinks'&&d.blPrice!=null&&onMenu(d)&&servedHas('brunch')?`<div class="cave-hh-line">${hfEsc(WARP_META['brunch-drinks'].label)} ${hhMoney(d.blPrice)}${brunchWhen()?' &middot; '+hfEsc(brunchWhen()):''}</div>`:'');   // r78
+    +(lines&&d.hhPrice!=null&&onMenu(d)&&servedHas('happy-hour')?`<div class="cave-hh-line">Happy Hour ${hhMoney(d.hhPrice)}${when?' &middot; '+hfEsc(when):''}</div>`:'')
+    +(lines&&d.category==='drinks'&&d.blPrice!=null&&onMenu(d)&&servedHas('brunch')?`<div class="cave-hh-line">${hfEsc(WARP_META['brunch-drinks'].label)} ${hhMoney(d.blPrice)}${brunchWhen()?' &middot; '+hfEsc(brunchWhen()):''}</div>`:'');   // r78
 }
 function caveGradeBlock(){
   const g=typeof hfGrade==='function'?hfGrade():null;
@@ -2959,7 +2962,9 @@ window.addEventListener('resize',()=>{if(caveWheelOn()&&document.getElementById(
 // order), as little caves with their names: spin it, or tap one, and that part opens at its first dish (caveCatTo, as the
 // bar did). Only where the site asks for it (site.js sectionWheel), on the food (RING main), and not with the design
 // Wheel. The dish page keeps its own ways: the photos up and down, the dishes with ‹ › and a swipe.
-function swOn(){return !!(window.HF_SITE&&window.HF_SITE.sectionWheel)&&RING!=='drinks'&&!caveWheelOn()&&CATEGORY_ORDER.length>1;}
+// r83 (1 Dec 2026, Sebastian: "pon como establecimos para la comida moviéndose con la ruleta del fondo"): the drinks too,
+// where the site asks for it (site.js sectionWheelDrinks): the drinks' parts (Cócteles, Frozen…) on the same wheel.
+function swOn(){return !!(window.HF_SITE&&window.HF_SITE.sectionWheel)&&(RING!=='drinks'||!!HF_SITE.sectionWheelDrinks)&&!caveWheelOn()&&CATEGORY_ORDER.length>1;}
 function swLabel(k){const m=WARP_META[k]||{};return m.top?'Top · '+(m.short||m.label):(m.label||k);}
 function swSync(){
   const cave=document.getElementById('cave'),w=document.getElementById('cave-swheel');if(!cave||!w)return;
