@@ -3039,9 +3039,9 @@ const FR_KINDS = [
   ['beef', 'Beef'], ['wings', 'Wings'], ['burritos', 'Burritos'], ['enchiladas', 'Enchiladas'], ['quesadillas', 'Quesadillas'], ['fajitas', 'Fajitas'],
   ['nachos', 'Nachos'], ['empanadas', 'Empanadas'], ['sandwiches', 'Sandwiches'], ['pasta', 'Pasta'], ['pizza', 'Pizza'], ['salads', 'Salads'],
   ['soups', 'Soups'], ['brunch', 'Brunch & Eggs'], ['small-plates', 'Small Plates'], ['sides', 'Sides'], ['desserts', 'Desserts'], ['more-food', 'More Dishes'],
-  ['margaritas', 'Margaritas'], ['mojitos', 'Mojitos'], ['cocktails', 'Cocktails'], ['frozen', 'Frozen Drinks'], ['sangria', 'Sangria'], ['beer', 'Beer'],
-  ['wine', 'Wine'], ['tequila', 'Tequila & Mezcal'], ['whiskey', 'Whiskey'], ['vodka', 'Vodka'], ['rum', 'Rum'], ['gin', 'Gin'],
-  ['spirits', 'More Spirits'], ['shots', 'Shots'], ['party', 'Towers & Pitchers'], ['no-alcohol', 'Non-alcoholic'],
+  // migration 54 (30 Nov): the drinks, in Sebastian's order
+  ['cocktails', 'Cocktails'], ['frozen', 'Frozen'], ['hot-cocktails', 'Hot Cocktails'], ['draft', 'Draft'], ['beer', 'Bottles & Cans'], ['wine', 'Wine'],
+  ['sparkling', 'Sparkling Wine'], ['party', 'Party Drinks'], ['shots', 'Shots'], ['spirits', 'Spirits'], ['mocktails', 'Mocktails'], ['no-alcohol', 'Non-alcoholic'],
 ];
 let FR_READY = false;
 const frPlat = () => !!(ACCESS && ACCESS.isPlatformAdmin);
@@ -3067,6 +3067,12 @@ async function frLoadKinds(){
     if(!m.ok) return;                                    // before migration 54
     const mw = {}; (await m.json()).forEach(x => { mw[x.id] = x.fr_made_with; });
     DISHES_ROWS.forEach(d => { if(d.id in mw) d.fr_made_with = mw[d.id]; });
+    // …and a drink's style or type (null: its words decide; 'none': none)
+    const ty = await fetch(SUPABASE_URL+'/rest/v1/dishes?restaurant_id=eq.'+RESTAURANT.id+'&select=id,fr_type',
+      {headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY}});
+    if(!ty.ok) return;
+    const tp = {}; (await ty.json()).forEach(x => { tp[x.id] = x.fr_type; });
+    DISHES_ROWS.forEach(d => { if(d.id in tp) d.fr_type = tp[d.id]; });
   }catch(e){}
 }
 // as the database guesses it (migration 52, fr_guess_ayce): the dish's name and description
@@ -3112,12 +3118,131 @@ function frGuessMade(d){
   return FR_MADE.map(([key]) => key).filter(key => w.includes(key));
 }
 function frMadeField(d){
-  if(!isDrinkRow(d) || !('fr_made_with' in d)) return '';
+  if(!isDrinkRow(d) || !('fr_made_with' in d) || ['mocktails', 'no-alcohol'].includes(d.fr_category)) return '';   // no alcohol: made with nothing
   const auto = !Array.isArray(d.fr_made_with), now = auto ? frGuessMade(d) : d.fr_made_with;
   return '<div class="m-field-label" style="margin-top:12px">Made with on Fork’s Rating</div><div class="pk-seg fr-made" role="group" aria-label="Made with on Fork’s Rating">'
     + FR_MADE.map(([k, l]) => '<button type="button" class="pk-pill'+(now.includes(k)?' on':'')+'" aria-pressed="'+now.includes(k)+'" onclick="frToggleMade('+d.id+',\''+k+'\')">'+l+'</button>').join('')
     + '</div><div class="pk-note">'+(auto ? (now.length ? 'From its words: <b>'+esc(now.map(k => FR_MADE.find(x => x[0] === k)[1]).join(', '))+'</b>. Tap to change it.' : 'Its words name no spirit. Tap the ones it is made with.')
       : 'Chosen by hand. <button type="button" class="linkish" onclick="frSaveMade('+d.id+', \'auto\')">Automatic (from its words)</button>')+'</div>';
+}
+// A drink's style or type (migration 54): what opens under its kind on Fork's Rating (Draft → Lager, Pilsner…; Wine → Red…;
+// Party Drinks → Tower…) or, for a Spirit, under its spirit (Tequila → Blanco, Reposado…). The same lists as the table
+// fr_types, and the same rules as the database's fr_guess_type.
+const FR_TYPES = {
+  draft: [['lager', 'Lager'], ['pilsner', 'Pilsner'], ['ipa', 'IPA'], ['pale-ale', 'Pale Ale'], ['amber', 'Amber & Red'], ['wheat', 'Wheat'], ['stout', 'Stout & Porter'], ['sour', 'Sour'], ['cider', 'Cider']],
+  beer: [['lager', 'Lager'], ['pilsner', 'Pilsner'], ['ipa', 'IPA'], ['pale-ale', 'Pale Ale'], ['amber', 'Amber & Red'], ['wheat', 'Wheat'], ['stout', 'Stout & Porter'], ['sour', 'Sour'], ['cider', 'Cider'], ['seltzer', 'Hard Seltzer']],
+  wine: [['red', 'Red'], ['white', 'White'], ['rose', 'Rosé'], ['orange', 'Orange']],
+  sparkling: [['champagne', 'Champagne'], ['prosecco', 'Prosecco'], ['cava', 'Cava'], ['brut', 'Brut'], ['rose', 'Rosé'], ['moscato', 'Moscato']],
+  party: [['tower', 'Tower'], ['pitcher', 'Pitcher'], ['bucket', 'Bucket'], ['fishbowl', 'Fishbowl']],
+  'no-alcohol': [['sodas', 'Sodas'], ['juices', 'Juices & Aguas Frescas'], ['na-beer', 'Non-alcoholic Beer'], ['coffee-tea', 'Coffee & Tea']],
+  tequila: [['blanco', 'Blanco'], ['reposado', 'Reposado'], ['anejo', 'Añejo'], ['extra-anejo', 'Extra Añejo'], ['cristalino', 'Cristalino']],
+  mezcal: [['joven', 'Joven'], ['reposado', 'Reposado'], ['anejo', 'Añejo']],
+  rum: [['white', 'White'], ['gold', 'Gold'], ['dark', 'Dark'], ['spiced', 'Spiced'], ['aged', 'Aged']],
+  whiskey: [['american', 'American'], ['irish', 'Irish'], ['canadian', 'Canadian'], ['japanese', 'Japanese']],
+  scotch: [['single-malt', 'Single Malt'], ['blended', 'Blended']],
+  brandy: [['cognac', 'Cognac'], ['pisco', 'Pisco'], ['armagnac', 'Armagnac']],
+  sake: [['junmai', 'Junmai'], ['ginjo', 'Ginjo'], ['daiginjo', 'Daiginjo'], ['nigori', 'Nigori']],
+};
+const FR_TYPE_NAME = { draft:'Style', beer:'Style', wine:'Type', sparkling:'Type', party:'Served as', 'no-alcohol':'Type' };
+const frMadeNow = d => Array.isArray(d.fr_made_with) ? d.fr_made_with : frGuessMade(d);
+// the lists this drink can have: its kind's, or (a Spirit) its spirits' — [parent, list]
+function frTypeLists(d){
+  const c = d.fr_category || '';
+  if(FR_TYPES[c] && c !== 'spirits') return [[c, FR_TYPES[c]]];
+  if(c !== 'spirits') return [];
+  const w = frMadeNow(d), skipW = w.some(x => ['bourbon', 'scotch', 'rye'].includes(x));
+  return w.filter(x => FR_TYPES[x] && !(x === 'whiskey' && skipW)).map(x => [x, FR_TYPES[x]]);
+}
+function frGuessType(d){
+  const n = frPlain(d.name), t = frPlain([d.name, d.description].filter(Boolean).join(' ')), c = d.fr_category || '';
+  const one = list => list.length === 1 ? list[0] : null, has = (re, x) => re.test(x);
+  if(c === 'draft' || c === 'beer'){
+    if(/(beers|cervezas|^ draft beers? $|^ drafts? $|^ beers? $|house beer|bucket|cubetazo|pitcher|tower|flight)/.test(n)) return null;
+    const s = [];
+    if(has(/(seltzer|high noon|white claw|\btruly\b|nutrl|vizzy)/, t)) s.push('seltzer');
+    if(has(/(\bcider\b|\bsidra\b|angry orchard|strongbow)/, t)) s.push('cider');
+    if(has(/(\bsour\b|\bgose\b|lambic|kriek|berliner)/, t)) s.push('sour');
+    if(has(/(stout|porter|guinness)/, t)) s.push('stout');
+    if(has(/(\bipa\b|india pale|\bhazy\b|neipa|lagunitas)/, t)) s.push('ipa'); else if(has(/(pale ale|\bapa\b)/, t)) s.push('pale-ale');
+    if(has(/(wheat|hefe|weiss|weizen|witbier|\bwit\b|blue moon|allagash white|shock top|hoegaarden)/, t)) s.push('wheat');
+    if(has(/(amber|\bred ale|vienna|marzen|oktoberfest|negra modelo|\bbock\b|dunkel|brown ale|yuengling)/, t)) s.push('amber');
+    if(has(/(pils|sixpoint crisp|urquell)/, t)) s.push('pilsner');
+    if(s.length) return one(s);
+    return has(/(lager|corona|dos equis|dos xx|pacifico|tecate|bud light|budweiser|coors|miller|michelob|stella|heineken|modelo|presidente|\bsol\b|estrella|peroni|sapporo|kirin|asahi|buenaveza|light beer|victoria)/, t) ? 'lager' : null;
+  }
+  if(c === 'wine'){
+    const s = [];
+    if(has(/\bros(e|ado)\b/, t)) s.push('rose');
+    if(has(/(orange wine|skin[ -]contact|ramato)/, t)) s.push('orange');
+    if(has(/(\bred\b|\btinto\b|malbec|cabernet|merlot|pinot noir|syrah|shiraz|zinfandel|tempranillo|sangiovese|chianti|rioja|bordeaux|carmenere|grenache|garnacha|nebbiolo|barolo|montepulciano|beaujolais|petite sirah|primitivo)/, t)) s.push('red');
+    if(has(/(\bwhite\b|\bblanco\b|pinot grigio|pinot gris|chardonnay|sauvignon blanc|riesling|albarino|verdejo|gewurz|chenin|viognier|gruner|vinho verde|torrontes|semillon|muscadet|chablis|sancerre|moscato)/, t)) s.push('white');
+    return one(s);
+  }
+  if(c === 'sparkling'){
+    for(const [k, re] of [['champagne', /(champagne|champan|veuve|moet|dom perignon|taittinger)/], ['prosecco', /prosecco/], ['cava', /\bcava\b/], ['rose', /\bros(e|ado)\b/], ['moscato', /(moscato|\basti\b)/], ['brut', /\bbrut\b/]])
+      if(re.test(t)) return k;
+    return null;
+  }
+  if(c === 'party'){
+    for(const x of [n, t]) for(const [k, re] of [['tower', /(tower|torre)/], ['pitcher', /(pitcher|jarra|jarron)/], ['bucket', /(bucket|cubeta|cubetazo|balde)/], ['fishbowl', /(fish ?bowl|pecera)/]])
+      if(re.test(x)) return k;
+    return null;
+  }
+  if(c === 'no-alcohol'){
+    if(has(/(beer|cerveza|\b0\.0\b|michelob zero|athletic brewing|n\/a beer)/, t)) return 'na-beer';
+    if(has(/(coffee|cafe|espresso|latte|cappuccino|\btea\b|\bte\b|chai|matcha|chocolate)/, n)) return 'coffee-tea';
+    if(has(/(juice|jugo|agua|lemonade|limonada|horchata|smoothie|batido|licuado|jamaica|tamarindo)/, n)) return 'juices';
+    if(has(/(soda|jarrito|\bcoke\b|coca|sprite|ginger ale|refresco|tonic|topo chico|pepsi|fanta|water|mineral)/, t)) return 'sodas';
+    return null;
+  }
+  if(c === 'spirits'){
+    const w = frMadeNow(d), skipW = w.some(x => ['bourbon', 'scotch', 'rye'].includes(x));
+    const RULES = {
+      tequila: [['cristalino', /cristalino/], ['extra-anejo', /extra anejo/], ['anejo', /\banejo\b/], ['reposado', /reposado/], ['blanco', /(blanco|silver|plata|\bwhite\b)/]],
+      mezcal: [['anejo', /\banejo\b/], ['reposado', /reposado/], ['joven', /(joven|blanco)/]],
+      rum: [['spiced', /(spiced|captain morgan|kraken|sailor jerry)/], ['aged', /(\baged\b|\banejo\b|\b[0-9]+ ?(year|yr|anos)|reserva|extra viejo|diplomatico|zacapa|\bxo\b)/],
+            ['dark', /(\bdark\b|\bblack\b|\bnegr[oa]\b|goslings)/], ['gold', /(\bgold\b|\boro\b|dorado|ambar|\bamber\b)/], ['white', /(\bwhite\b|silver|blanc[oa]|plata|light rum|\bclear\b)/]],
+      whiskey: [['irish', /(irish|jameson|tullamore|bushmills|redbreast|teeling|\bpowers\b|proper (no\.? )?twelve|slane)/], ['japanese', /(japanese|suntory|\btoki\b|hibiki|nikka|yamazaki|hakushu)/],
+                ['canadian', /(canadian|crown royal|seagram|pendleton)/], ['american', /(american|tennessee|jack daniel|george dickel)/]],
+      scotch: [['blended', /(blended|johnnie walker|dewar|chivas|monkey shoulder|famous grouse|cutty sark|buchanan)/],
+               ['single-malt', /(single malt|glenlivet|glenfiddich|macallan|laphroaig|lagavulin|talisker|balvenie|\boban\b|ardbeg|highland park|dalmore|glenmorangie|bowmore|aberlour)/]],
+      brandy: [['cognac', /(cognac|hennessy|remy martin|courvoisier|martell|\bvsop?\b)/], ['pisco', /\bpisco\b/], ['armagnac', /armagnac/]],
+      sake: [['nigori', /nigori/], ['daiginjo', /daiginjo/], ['ginjo', /\bginjo/], ['junmai', /junmai/]] };
+    for(const sp of w){
+      if(sp === 'whiskey' && skipW) continue;
+      for(const [k, re] of (RULES[sp] || [])) if(re.test(t)) return k;
+    }
+    return null;
+  }
+  return null;
+}
+// what Fork's Rating shows: Seb's choice if it is in one of the drink's lists, or its words' (as fr_dishes() does)
+function frTypeNow(d){
+  const lists = frTypeLists(d), v = d.fr_type === 'none' ? null : (d.fr_type || frGuessType(d));
+  for(const [p, list] of lists){ const f = list.find(x => x[0] === v); if(f) return [p, f[0], f[1]]; }
+  return null;
+}
+function frTypeField(d){
+  if(!isDrinkRow(d) || !('fr_type' in d)) return '';
+  const lists = frTypeLists(d);
+  if(!lists.length) return '';
+  const c = d.fr_category, name = c === 'spirits' ? 'Type' : (FR_TYPE_NAME[c] || 'Type');
+  const guess = (() => { const keep = d.fr_type; d.fr_type = null; const g = frTypeNow(d); d.fr_type = keep; return g; })();
+  const now = frTypeNow(d), auto = d.fr_type == null, many = lists.length > 1;
+  const sp = p => FR_MADE.find(x => x[0] === p);
+  return '<div class="m-field-label" style="margin-top:12px">'+name+' on Fork’s Rating</div>'
+    + '<select class="m-input" id="fr-type-'+d.id+'" aria-label="'+name+' on Fork’s Rating" onchange="frSaveType('+d.id+', this.value)">'
+    + '<option value="auto"'+(auto?' selected':'')+'>Automatic (from its words): '+esc(guess ? guess[2] : 'none')+'</option>'
+    + lists.map(([p, list]) => (many ? '<optgroup label="'+esc(sp(p) ? sp(p)[1] : p)+'">' : '')
+        + list.map(([k, l]) => '<option value="'+k+'"'+(!auto && d.fr_type === k ? ' selected' : '')+'>'+esc(l)+'</option>').join('') + (many ? '</optgroup>' : '')).join('')
+    + '<option value="none"'+(d.fr_type === 'none'?' selected':'')+'>None</option>'
+    + '</select><div class="pk-note">'+(now ? 'Shown under <b>'+esc(now[2])+'</b> on forksrating.com.' : 'Only under “Any …” on forksrating.com.')+'</div>';
+}
+async function frSaveType(id, value){
+  const d = rowFor(id); const keep = d ? d.fr_type : undefined;
+  const ok = await save(id, { fr_type: value });
+  if(!ok && d) d.fr_type = keep;
+  if(ok){ const now = d ? frTypeNow(d) : null; showToast(value === 'auto' ? 'On Fork’s Rating: from its words' + (now ? ' (' + now[2] + ')' : '') + '.' : value === 'none' ? 'On Fork’s Rating: no style or type.' : 'On Fork’s Rating: ' + (now ? now[2] : value) + '.'); }
 }
 function frToggleMade(id, key){
   const d = rowFor(id); if(!d) return;
@@ -3137,7 +3262,7 @@ async function frSaveAyce(id, value){
   const w = d && isDrinkRow(d) ? 'All you can drink' : 'All you can eat';
   if(ok) showToast(value === 'auto' ? 'On Fork’s Rating: ' + w + ', automatic.' : value === 'yes' ? 'On Fork’s Rating: ' + w + '.' : 'On Fork’s Rating: not ' + w + '.');
 }
-function frKindLabel(k){ const f = FR_KINDS.find(x => x[0] === k); return f ? f[1] : '—'; }
+function frKindLabel(k){ const f = FR_KINDS.find(x => x[0] === k); return f ? f[1] : k ? k.charAt(0).toUpperCase() + k.slice(1).replace(/-/g, ' ') : '—'; }   // one from before migration 54 (Margaritas): its own name
 function frKindField(d){
   if(!frPlat() || !FR_READY || !('fr_category' in d)) return '';
   const auto = !d.fr_category_set;
@@ -3146,7 +3271,7 @@ function frKindField(d){
     + '<option value=""'+(auto?' selected':'')+'>Automatic (from its name): '+esc(frKindLabel(auto ? d.fr_category : null))+'</option>'
     + FR_KINDS.map(([k, l]) => '<option value="'+k+'"'+(!auto && d.fr_category === k ? ' selected' : '')+'>'+esc(l)+'</option>').join('')
     + '</select><div class="pk-note">'+(auto ? 'Found under <b>'+esc(frKindLabel(d.fr_category))+'</b> on forksrating.com, from its name. Choose another kind to fix it.'
-      : 'Chosen by hand: <b>'+esc(frKindLabel(d.fr_category))+'</b>. “Automatic” lets its name choose again.')+'</div>'+frAyceField(d)+frMadeField(d)+'</div>';
+      : 'Chosen by hand: <b>'+esc(frKindLabel(d.fr_category))+'</b>. “Automatic” lets its name choose again.')+'</div>'+frAyceField(d)+frMadeField(d)+frTypeField(d)+'</div>';
 }
 async function frSaveKind(id, value){
   const d = rowFor(id); const keep = d ? { fr_category: d.fr_category, fr_category_set: d.fr_category_set } : null;

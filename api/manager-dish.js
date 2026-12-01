@@ -30,7 +30,7 @@
 
 import { makeLimiter, allow, keyFor } from './_lib/auth.js';
 import { tasterIdFromRequest, loadAccess, canEditDishes, sb, accessProblem } from './_lib/roles.js';
-import { TEXT_FIELDS, isAllergen, DRINK_KINDS, PAIRINGS, DRINK_PRICES, HAPPY_HOUR_PRICE, BOTTOMLESS_PRICE, MENUS, FR_CATEGORY_KEYS, FR_MADE_WITH } from './_lib/dish-fields.js';
+import { TEXT_FIELDS, isAllergen, DRINK_KINDS, PAIRINGS, DRINK_PRICES, HAPPY_HOUR_PRICE, BOTTOMLESS_PRICE, MENUS, FR_CATEGORY_KEYS, FR_MADE_WITH, FR_TYPE_KEYS } from './_lib/dish-fields.js';
 import { tellChange, describeDish } from './_lib/changes.js';     // r43: a notification to the owners and managers
 
 // Generous, because a manager marking a busy Friday night sold out will click
@@ -190,6 +190,22 @@ export default async function handler(req, res) {
     delete changes.fr_made_with;
     frOnly = !Object.keys(changes).length;
   }
+  // 30 Nov 2026 (migration 54): a drink's style or type on Fork's Rating (Lager, Red, Tower… or Reposado under Tequila) —
+  // one from the lists, 'none', or 'auto' (its words decide). Only Seb's Analytics chooses it; the restaurant is not told.
+  if ('fr_type' in changes) {
+    if (!access.isPlatformAdmin) return res.status(403).json({ error: "Only Seb's Analytics chooses a drink's style or type on Fork's Rating." });
+    if (!('fr_type' in before)) return res.status(409).json({ error: "Styles and types on Fork's Rating are not set up yet: migration 54 has not been run." });
+    const v = changes.fr_type == null ? 'auto' : String(changes.fr_type).trim().toLowerCase();
+    if (v !== 'auto' && v !== 'none') {
+      const listed = await sb('/fr_types?select=key');
+      const keys = listed.ok && Array.isArray(listed.data) && listed.data.length ? listed.data.map((t) => t.key) : FR_TYPE_KEYS;
+      if (!keys.includes(v)) return res.status(400).json({ error: 'That style or type is not on the list.' });
+    }
+    if (String(before.restaurant_category || '').trim().toLowerCase() !== 'drinks') return res.status(400).json({ error: 'Only a drink has a style or type.' });
+    patch.fr_type = v === 'auto' ? null : v;
+    delete changes.fr_type;
+    frOnly = !Object.keys(changes).length;
+  }
   for (const [field, raw] of Object.entries(changes)) {
     const result = clean(field, raw);
     if (!result.ok) return res.status(400).json({ error: result.error });
@@ -316,7 +332,7 @@ export default async function handler(req, res) {
 
   console.log('[manager-dish] taster', tasterId, 'dish', id, Object.keys(patch).join(','));
   if (frOnly) return res.status(200).json({ success: true, dish: updated.data[0] });
-  const { fr_category: _frc, fr_category_set: _frs, fr_ayce: _fra, fr_made_with: _frm, ...menuPatch } = patch;
+  const { fr_category: _frc, fr_category_set: _frs, fr_ayce: _fra, fr_made_with: _frm, fr_type: _frt, ...menuPatch } = patch;
   const what = describeDish(before, menuPatch);
   if (what) await tellChange(restaurantId, tasterId, what, { dish: id });
   return res.status(200).json({ success: true, dish: updated.data[0] });

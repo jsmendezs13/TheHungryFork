@@ -101,11 +101,30 @@ export const FR_CATEGORIES = [
   ['beef', 'Beef'], ['wings', 'Wings'], ['burritos', 'Burritos'], ['enchiladas', 'Enchiladas'], ['quesadillas', 'Quesadillas'], ['fajitas', 'Fajitas'],
   ['nachos', 'Nachos'], ['empanadas', 'Empanadas'], ['sandwiches', 'Sandwiches'], ['pasta', 'Pasta'], ['pizza', 'Pizza'], ['salads', 'Salads'],
   ['soups', 'Soups'], ['brunch', 'Brunch & Eggs'], ['small-plates', 'Small Plates'], ['sides', 'Sides'], ['desserts', 'Desserts'], ['more-food', 'More Dishes'],
-  ['margaritas', 'Margaritas'], ['mojitos', 'Mojitos'], ['cocktails', 'Cocktails'], ['frozen', 'Frozen Drinks'], ['sangria', 'Sangria'], ['beer', 'Beer'],
-  ['wine', 'Wine'], ['tequila', 'Tequila & Mezcal'], ['whiskey', 'Whiskey'], ['vodka', 'Vodka'], ['rum', 'Rum'], ['gin', 'Gin'],
-  ['spirits', 'More Spirits'], ['shots', 'Shots'], ['party', 'Towers & Pitchers'], ['no-alcohol', 'Non-alcoholic'],
+  // migration 54 (30 Nov): the drinks, in Sebastian's order
+  ['cocktails', 'Cocktails'], ['frozen', 'Frozen'], ['hot-cocktails', 'Hot Cocktails'], ['draft', 'Draft'], ['beer', 'Bottles & Cans'], ['wine', 'Wine'],
+  ['sparkling', 'Sparkling Wine'], ['party', 'Party Drinks'], ['shots', 'Shots'], ['spirits', 'Spirits'], ['mocktails', 'Mocktails'], ['no-alcohol', 'Non-alcoholic'],
 ];
 export const FR_CATEGORY_KEYS = FR_CATEGORIES.map(([k]) => k);
 // Fork's Rating's "Made with" (30 Nov 2026, migration 54), in Sebastian's order: what a drink is made with. Seb's Analytics
 // chooses it by hand in Manager; otherwise the database finds it in the drink's words (fr_guess_made_with).
 export const FR_MADE_WITH = ['vodka', 'tequila', 'mezcal', 'rum', 'gin', 'whiskey', 'bourbon', 'scotch', 'rye', 'sake', 'brandy'];
+// What opens under a kind of drink, or under a spirit (the third level of Spirits) on Fork's Rating (30 Nov 2026,
+// migration 54): the same lists as the table fr_types. Seb's Analytics chooses a drink's by hand in Manager ('none' =
+// none); otherwise the database finds it in the drink's words (fr_guess_type).
+export const FR_TYPES = {
+  draft: [['lager', 'Lager'], ['pilsner', 'Pilsner'], ['ipa', 'IPA'], ['pale-ale', 'Pale Ale'], ['amber', 'Amber & Red'], ['wheat', 'Wheat'], ['stout', 'Stout & Porter'], ['sour', 'Sour'], ['cider', 'Cider']],
+  beer: [['lager', 'Lager'], ['pilsner', 'Pilsner'], ['ipa', 'IPA'], ['pale-ale', 'Pale Ale'], ['amber', 'Amber & Red'], ['wheat', 'Wheat'], ['stout', 'Stout & Porter'], ['sour', 'Sour'], ['cider', 'Cider'], ['seltzer', 'Hard Seltzer']],
+  wine: [['red', 'Red'], ['white', 'White'], ['rose', 'Rosé'], ['orange', 'Orange']],
+  sparkling: [['champagne', 'Champagne'], ['prosecco', 'Prosecco'], ['cava', 'Cava'], ['brut', 'Brut'], ['rose', 'Rosé'], ['moscato', 'Moscato']],
+  party: [['tower', 'Tower'], ['pitcher', 'Pitcher'], ['bucket', 'Bucket'], ['fishbowl', 'Fishbowl']],
+  'no-alcohol': [['sodas', 'Sodas'], ['juices', 'Juices & Aguas Frescas'], ['na-beer', 'Non-alcoholic Beer'], ['coffee-tea', 'Coffee & Tea']],
+  tequila: [['blanco', 'Blanco'], ['reposado', 'Reposado'], ['anejo', 'Añejo'], ['extra-anejo', 'Extra Añejo'], ['cristalino', 'Cristalino']],
+  mezcal: [['joven', 'Joven'], ['reposado', 'Reposado'], ['anejo', 'Añejo']],
+  rum: [['white', 'White'], ['gold', 'Gold'], ['dark', 'Dark'], ['spiced', 'Spiced'], ['aged', 'Aged']],
+  whiskey: [['american', 'American'], ['irish', 'Irish'], ['canadian', 'Canadian'], ['japanese', 'Japanese']],
+  scotch: [['single-malt', 'Single Malt'], ['blended', 'Blended']],
+  brandy: [['cognac', 'Cognac'], ['pisco', 'Pisco'], ['armagnac', 'Armagnac']],
+  sake: [['junmai', 'Junmai'], ['ginjo', 'Ginjo'], ['daiginjo', 'Daiginjo'], ['nigori', 'Nigori']],
+};
+export const FR_TYPE_KEYS = [...new Set(Object.values(FR_TYPES).flat().map(([k]) => k))];
