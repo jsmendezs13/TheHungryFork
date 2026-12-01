@@ -33,10 +33,10 @@
       otherPriceLines: false,     // r83 (1 Dec, "elimina los mensajes amarillos"): no "Happy Hour $12 · …" / "90 min Bottomless $35 · …" lines under a regular price  // r69 (25 Nov 04:09, his pick B): the food's dish page changes the part of the menu on a wheel of little caves
       logo: '/havana/havana-logo.webp',   // the restaurant's logo, as on its sign (20 Nov; his file Havana_Social_II.png)
       hero: null,          // a photo for the top of the home page (not needed while there is the video)
-      heroVideo: '/havana/havana-hero-3.mp4',  // r86 (1 Dec 16:45): his newer video ("Sorry I changed the video", Final_final), 1080x1920, no sound. Before: havana-hero-2.mp4 (r84), havana-hero.mp4 (20 Nov)
-      heroPoster: '/havana/havana-hero-3.jpg',  // r86: its first picture
-      heroVideoTall: '/havana/havana-hero-tall-3.mp4',  // r86: the same video, 810x1440, lighter for phones (5.5 MB)
-      heroPosterTall: '/havana/havana-hero-tall-3.jpg',  // r86: its first picture
+      heroVideo: '/havana/havana-hero-4.mp4',  // r87 (1 Dec 17:22): his final video ("este si es", marketing_video_final_1080p, no CapCut mark), 1080x1920, no sound. Before: havana-hero-3 (r86), -2 (r84), havana-hero (20 Nov)
+      heroPoster: '/havana/havana-hero-4.jpg',  // r87: its first picture
+      heroVideoTall: '/havana/havana-hero-tall-4.mp4',  // r87: the same video, 810x1440, lighter for phones (5.5 MB)
+      heroPosterTall: '/havana/havana-hero-tall-4.jpg',  // r87: its first picture
       heroVideoWhole: true,  // r84b: on a computer the tall video shows whole, in the middle, with a blurred copy filling the sides
       // its Google rating, next to Fork's Rating on the home page: "Google's Rating", with the numbers the restaurant
       // types in Settings → Google's Rating (r69; api/_lib/google.js). A tap opens Google's "write a review".
