@@ -362,4 +362,10 @@ html[data-site="havana"] .sw-cave.on .sw-name { background: var(--hv-yellow); }
 }
 /* r84: his new video is tall; a wide screen shows a band of it: the band with the faces */
 html[data-site="havana"].hv-has-video .video-hero-bg { object-position: 50% var(--hv-video-y, 30%); }
+/* r84b (1 Dec, Sebastian: "the video in the computer don't work, no se ve nada … change it somehow"; his pick: the preview):
+   a wide screen shows the whole tall video in the middle, and a soft, blurred copy of it fills the sides */
+html[data-site="havana"] .video-hero-blur { display: none; }
+html[data-site="havana"].hv-has-video.hv-video-whole .video-hero-blur { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  filter: blur(26px) brightness(.8) saturate(1.2); transform: scale(1.15); pointer-events: none; }
+html[data-site="havana"].hv-has-video.hv-video-whole .video-hero-bg { object-fit: contain; object-position: 50% 50%; }
 

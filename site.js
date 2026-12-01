@@ -35,6 +35,7 @@
       heroPoster: '/havana/havana-hero-2.jpg',  // r84: its first picture
       heroVideoTall: '/havana/havana-hero-tall-2.mp4',  // r84: the same new video, 810x1440, lighter for phones (6 MB)
       heroPosterTall: '/havana/havana-hero-tall-2.jpg',  // r84: its first picture
+      heroVideoWhole: true,  // r84b: on a computer the tall video shows whole, in the middle, with a blurred copy filling the sides
       // its Google rating, next to Fork's Rating on the home page: "Google's Rating", with the numbers the restaurant
       // types in Settings → Google's Rating (r69; api/_lib/google.js). A tap opens Google's "write a review".
       google: { url: 'https://maps.app.goo.gl/9jtCZ6SoYvdpHMHV9', review: 'https://search.google.com/local/writereview?placeid=ChIJozuRrlFYwokRDQQBl8uRDKI' },
@@ -170,8 +171,22 @@
         v.muted = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.loop = true;
         // a phone held upright (a screen narrower than 2:3) gets the 9:16 copy; turned sideways, a tablet or a computer, the whole picture
         var up = S.heroVideoTall && window.matchMedia ? window.matchMedia('(max-aspect-ratio: 2/3)') : null;
+        var blur = null;   // r84b (1 Dec, Sebastian: "the video in the computer don't work … change it somehow"; his pick: like the preview)
         var pick = function () {
           var tall = !!(up && up.matches), src = tall ? S.heroVideoTall : S.heroVideo, poster = tall ? (S.heroPosterTall || S.heroPoster) : S.heroPoster;
+          // a tall video on a wide screen: the whole video in the middle, and a blurred copy of it filling the sides
+          var whole = !tall && !!S.heroVideoWhole;
+          document.documentElement.classList.toggle('hv-video-whole', whole);
+          if (whole && !blur && v.parentNode) {
+            blur = document.createElement('video');
+            blur.className = 'video-hero-blur'; blur.setAttribute('aria-hidden', 'true');
+            blur.muted = true; blur.setAttribute('muted', ''); blur.setAttribute('playsinline', ''); blur.loop = true; blur.autoplay = true;
+            v.parentNode.insertBefore(blur, v);
+          }
+          if (blur) {
+            if (whole && blur.getAttribute('src') !== src) { if (poster) blur.poster = poster; blur.src = src; if (blur.play) { var q = blur.play(); if (q && q.catch) q.catch(function () {}); } }
+            if (!whole && blur.getAttribute('src')) { blur.pause && blur.pause(); blur.removeAttribute('src'); blur.load && blur.load(); }
+          }
           if (v.getAttribute('src') === src) return;
           if (poster) v.poster = poster;
           v.src = src;
