@@ -31,15 +31,15 @@
       otherPriceLines: false,     // r83 (1 Dec, "elimina los mensajes amarillos"): no "Happy Hour $12 · …" / "90 min Bottomless $35 · …" lines under a regular price  // r69 (25 Nov 04:09, his pick B): the food's dish page changes the part of the menu on a wheel of little caves
       logo: '/havana/havana-logo.webp',   // the restaurant's logo, as on its sign (20 Nov; his file Havana_Social_II.png)
       hero: null,          // a photo for the top of the home page (not needed while there is the video)
-      heroVideo: '/havana/havana-hero.mp4',  // the top of the home page (20 Nov: his video, graded, the repeat taken out; no sound)
-      heroPoster: '/havana/havana-hero.jpg',  // 1280x720 since 20 Nov 05:53 ("es posible tenerlo de mejor calidad?")
-      heroVideoTall: '/havana/havana-hero-tall.mp4',  // the same video made 9:16 for phones (20 Nov 14:11): each shot reframed, the sign whole at the end
-      heroPosterTall: '/havana/havana-hero-tall.jpg',
+      heroVideo: '/havana/havana-hero-2.mp4',  // r84 (1 Dec 15:53): his new video ("I got this new video for the front of the website"), 1080x1920, no sound; computers too (his choice). Before: havana-hero.mp4 (20 Nov)
+      heroPoster: '/havana/havana-hero-2.jpg',  // r84: its first picture
+      heroVideoTall: '/havana/havana-hero-tall-2.mp4',  // r84: the same new video, 810x1440, lighter for phones (6 MB)
+      heroPosterTall: '/havana/havana-hero-tall-2.jpg',  // r84: its first picture
       // its Google rating, next to Fork's Rating on the home page: "Google's Rating", with the numbers the restaurant
       // types in Settings → Google's Rating (r69; api/_lib/google.js). A tap opens Google's "write a review".
       google: { url: 'https://maps.app.goo.gl/9jtCZ6SoYvdpHMHV9', review: 'https://search.google.com/local/writereview?placeid=ChIJozuRrlFYwokRDQQBl8uRDKI' },
       plate: 'havana/photos/churrasco.png',   // the dish at the top of Reservations (The Hungry Fork's steak there)
-      eyebrow: 'Caribbean & Mexican · Stone Street, New York',
+      eyebrow: '45 Stone Street - New York',   // r84 (1 Dec: "please set just 45 Stone Street - New York")
       tagline: 'There’s no party like a Latin party',
       address: '45 Stone Street, New York, NY 10004',
       phone: '(212) 785-5400', tel: '+12127855400',
@@ -54,7 +54,7 @@
                 brunch: 'Brunch', 'brunch-drinks': '90 min Bottomless' },   // r78 (30 Nov, Sebastian: "instead of Bottomless, set 90 min Bottomless")   // r76 (30 Nov, Sebastian: "set spirits instead of licores"): the bottles are "Spirits" again
       words: [
         ['123 Stone St, Manhattan, NY', '45 Stone Street, New York, NY 10004'],
-        ['Steakhouse · Stone Street, New York', 'Caribbean & Mexican · Stone Street, New York'],
+        ['Steakhouse · Stone Street, New York', '45 Stone Street - New York'],   // r84 (1 Dec): the address line on the home page
         ['Delicious Cousin', 'There’s no party like a Latin party'],
         ['Tap a cave to enter', 'Tap a photo to open it'],
         ['Tap the cave to enter', 'Tap the photo to open it'],

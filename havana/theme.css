@@ -335,3 +335,31 @@ html[data-site="havana"] .sw-open { background: radial-gradient(80% 60% at 50% 4
 html[data-site="havana"] .sw-cave.on .sw-arch { box-shadow: 0 0 0 4px #fff, 0 8px 18px rgba(45,0,119,.35); }
 html[data-site="havana"] .sw-name { font-family: var(--hv-label); font-size: .86rem; font-weight: 400; letter-spacing: .12em; color: #16203A; background: #fff; box-shadow: 0 2px 6px rgba(22,32,58,.25); }
 html[data-site="havana"] .sw-cave.on .sw-name { background: var(--hv-yellow); }
+
+/* r84 (1 Dec 2026, Sebastian: "move all inside the white box down, under the blue line, it's in the middle"; his pick B,
+   "a bit smaller"): on a phone held upright, with the video, the address, the logo, the ratings and the round buttons
+   all sit under the middle of the screen, a bit smaller, so the faces in the video show. Computers and tablets: as before. */
+@media (max-aspect-ratio: 2/3) {
+  html[data-site="havana"].hv-has-video .video-hero-content { padding-bottom: .45rem; }
+  html[data-site="havana"].hv-has-video .vh-center { margin-bottom: .3rem; }
+  html[data-site="havana"].hv-has-video .vh-flag { height: 18px; margin-bottom: .2rem; }
+  html[data-site="havana"].hv-has-video .video-hero-eyebrow { font-size: .95rem; margin-bottom: .3rem; }
+  html[data-site="havana"].hv-has-video .video-hero-title { width: min(60vw, 290px); }
+  html[data-site="havana"].hv-has-video .hv-ratings { margin-top: .15rem; transform: scale(.85); transform-origin: 50% 0; margin-bottom: -.6rem; }
+  html[data-site="havana"].hv-has-video .vh-btn-rail { height: 118px; }
+  html[data-site="havana"].hv-has-video .vh-btn img.hv-palm { width: 60px; height: 60px; }
+  html[data-site="havana"].hv-has-video .vh-btn span:not(.hv-ico) { font-size: .8rem; }
+}
+/* a short phone (an iPhone SE, or Safari's bars showing): smaller still, so it all stays under the middle */
+@media (max-aspect-ratio: 2/3) and (max-height: 690px) {
+  html[data-site="havana"].hv-has-video .vh-flag { height: 15px; margin-bottom: .1rem; }
+  html[data-site="havana"].hv-has-video .video-hero-eyebrow { font-size: .85rem; margin-bottom: .2rem; }
+  html[data-site="havana"].hv-has-video .video-hero-title { width: min(50vw, 250px); }
+  html[data-site="havana"].hv-has-video .hv-ratings { transform: scale(.74); margin-bottom: -1rem; }
+  html[data-site="havana"].hv-has-video .vh-btn-rail { height: 104px; }
+  html[data-site="havana"].hv-has-video .vh-btn img.hv-palm { width: 50px; height: 50px; }
+  html[data-site="havana"].hv-has-video .vh-btn span:not(.hv-ico) { font-size: .72rem; }
+}
+/* r84: his new video is tall; a wide screen shows a band of it: the band with the faces */
+html[data-site="havana"].hv-has-video .video-hero-bg { object-position: 50% var(--hv-video-y, 30%); }
+
