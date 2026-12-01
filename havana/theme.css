@@ -335,6 +335,11 @@ html[data-site="havana"] .sw-open { background: radial-gradient(80% 60% at 50% 4
 html[data-site="havana"] .sw-cave.on .sw-arch { box-shadow: 0 0 0 4px #fff, 0 8px 18px rgba(45,0,119,.35); }
 html[data-site="havana"] .sw-name { font-family: var(--hv-label); font-size: .86rem; font-weight: 400; letter-spacing: .12em; color: #16203A; background: #fff; box-shadow: 0 2px 6px rgba(22,32,58,.25); }
 html[data-site="havana"] .sw-cave.on .sw-name { background: var(--hv-yellow); }
+/* r86 (1 Dec 2026, Sebastian 16:51: "haz el de abajo de color verde"; 16:57: "Dame un verde más claro, o un otro color más suave";
+   16:59, his pick: "Soft aqua"): Spirits' two discs: the kinds' disc on top as the wheel is today; the bottom one (the parts of the
+   drinks) soft aqua, its leaves too. Only with the two discs: the other parts keep the wheel as it is. */
+html[data-site="havana"] #cave.cave-kw #cave-swheel .sw-main { background: #F1FBFA; box-shadow: 0 -6px 30px rgba(22,32,58,.14), inset 0 0 0 14px #D3F1EE; }
+html[data-site="havana"] #cave.cave-kw #cave-swheel .sw-main .cw-leaf { filter: hue-rotate(-35deg) saturate(.6) brightness(1.25); }
 
 /* r84 (1 Dec 2026, Sebastian: "move all inside the white box down, under the blue line, it's in the middle"; his pick B,
    "a bit smaller"): on a phone held upright, with the video, the address, the logo, the ratings and the round buttons

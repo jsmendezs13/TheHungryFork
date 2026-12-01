@@ -545,7 +545,11 @@
   #cave.cave-secw .cave-inner { padding-bottom:calc(var(--sw-h) + env(safe-area-inset-bottom,0px)) !important; }
   #cave.cave-secw #cave-swheel { display:block; position:absolute; left:0; right:0; bottom:0; height:calc(var(--sw-h) + env(safe-area-inset-bottom,0px)); overflow:hidden; z-index:30; touch-action:none; user-select:none; -webkit-user-select:none; }
   #cave.cave-secw #cave-swheel[hidden] { display:none; }
-  :root { --sw-h:200px; }
+  :root { --sw-h:203px; }
+  /* r86: the wheel's pointer at its very top, the disc 3px lower (6px on a computer): the pointer no longer touches the yellow name
+     under it; the disc and its bottles stay where they were on the screen */
+  #cave-swheel > .cw-ptr { top:0; }
+  #cave-swheel > .cw-disc { top:var(--sw-dt,33px); }
   .sw-cave { position:absolute; left:0; top:0; width:58px; height:66px; border:0; padding:0; background:none; cursor:pointer; overflow:visible;
     transition:transform .38s cubic-bezier(.2,.7,.2,1), opacity .3s ease; -webkit-tap-highlight-color:transparent; }
   .sw-arch { position:absolute; inset:0; border-radius:48% 48% 9px 9px / 40% 40% 9px 9px; background:linear-gradient(160deg,#6E6459,#3E352D); box-shadow:0 0 0 3px var(--star-on), 0 4px 10px rgba(0,0,0,.3);
@@ -559,11 +563,27 @@
     #cave.cave-secw .cave-wname { margin-top:44px; }
     #cave.cave-secw .cave-photo-row { height:clamp(150px, calc(100svh - var(--sw-h) - 380px), 44vh) !important; max-height:clamp(150px, calc(100svh - var(--sw-h) - 380px), 44vh) !important; }
   }
-  @media (max-width:759px) and (max-height:640px){ :root { --sw-h:170px; } }
+  @media (max-width:759px) and (max-height:640px){ :root { --sw-h:173px; } }
+  /* r86 (1 Dec 2026): Spirits' two discs: the kinds on a smaller disc behind and above the parts' disc, each with its pointer.
+     The wheel grows by --sw-up, the parts' disc stays where it is, and the bottle's photo makes room. Nothing overlaps. */
+  #cave-swheel .sw-kdisc, #cave-swheel .sw-kptr { opacity:0; visibility:hidden; transition:opacity .3s ease, visibility .3s; }
+  #cave-swheel .sw-kdisc { --cw-d:var(--sw-kd,540px); z-index:0; }
+  #cave-swheel .sw-main { z-index:1; }
+  #cave.cave-kw #cave-swheel .sw-kdisc, #cave.cave-kw #cave-swheel .sw-kptr { opacity:1; visibility:visible; }
+  #cave.cave-kw #cave-swheel .sw-main { top:calc(var(--sw-dt,33px) + var(--sw-up)); }
+  #cave.cave-kw #cave-swheel .sw-mptr { top:var(--sw-up); }
+  #cave.cave-secw.cave-kw { --sw-h:353px; --sw-up:150px; --sw-kd:540px; }       /* 30px of air between the top disc's bottles and the bottom disc */
+  @media (max-width:759px){
+    #cave.cave-kw .cave-sec-media.one-view { padding-top:12px; }                 /* no blue arrow over the photo (photo only): the photo moves up */
+    #cave.cave-secw.cave-kw .cave-photo-row { height:clamp(150px, calc(100svh - var(--sw-h) - 280px), 44vh) !important; max-height:clamp(150px, calc(100svh - var(--sw-h) - 280px), 44vh) !important; }   /* the bottle as big as the room allows (no empty gap above the discs) */
+  }
+  @media (max-width:759px) and (max-height:700px){ #cave.cave-secw.cave-kw .cave-photo-row { height:90px !important; max-height:90px !important; } }   /* a short phone: the name still shows above the wheels */
   @media (min-width:760px){
-    :root { --sw-h:236px; }
+    :root { --sw-h:242px; --sw-dt:36px; }
     #cave.cave-secw .cave-wname { margin-top:50px; font-size:.86rem; }
     #cave.cave-secw .cave-photo-row { height:min(calc(100vh - 470px), 520px) !important; max-height:min(calc(100vh - 470px), 520px) !important; }
+    #cave.cave-secw.cave-kw { --sw-h:412px; --sw-up:170px; --sw-kd:580px; }                    /* r86: two discs */
+    #cave.cave-secw.cave-kw .cave-photo-row { height:max(140px, min(calc(100vh - 640px), 520px)) !important; max-height:max(140px, min(calc(100vh - 640px), 520px)) !important; }
     .sw-cave { width:66px; height:76px; } .sw-name { font-size:.62rem; }
   }
   /* ── THE MENU'S DESIGN "ROWS" (23 Nov 2026, Manager → Menu → Menu design) ──
@@ -1274,8 +1294,10 @@
   <!-- 23 Nov 2026, the design "Wheel": the dishes of this part on a wheel; spin it (or tap a dish) for the next one -->
   <!-- r69 (25 Nov 2026, Havana): the parts of the menu on a wheel of little caves; the dish page itself stays as it is -->
   <div id="cave-swheel" hidden role="group" aria-label="The parts of the menu on a wheel: spin it for another part">
-    <div class="cw-ptr" aria-hidden="true"></div>
-    <div class="cw-disc"><div class="cw-leaf" aria-hidden="true"></div><div class="cw-spots" id="sw-spots"></div></div>
+    <div class="cw-ptr sw-kptr" aria-hidden="true"></div>
+    <div class="cw-disc sw-kdisc"><div class="cw-leaf" aria-hidden="true"></div><div class="cw-spots" id="sw-kinds"></div></div>
+    <div class="cw-ptr sw-mptr" aria-hidden="true"></div>
+    <div class="cw-disc sw-main"><div class="cw-leaf" aria-hidden="true"></div><div class="cw-spots" id="sw-spots"></div></div>
     <div class="cw-hint"><button type="button" class="cw-sb" data-go="1" aria-label="Turn the wheel to the left: the next part"><svg class="cw-sa l" viewBox="0 0 40 20" aria-hidden="true"><path d="M36 6C26 2 12 4 6 14M12.4 11.1 6 14 5.5 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b>Spin</b><button type="button" class="cw-sb" data-go="-1" aria-label="Turn the wheel to the right: the part before"><svg class="cw-sa r" viewBox="0 0 40 20" aria-hidden="true"><path d="M36 6C26 2 12 4 6 14M12.4 11.1 6 14 5.5 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   </div>
   <div id="cave-wheel" hidden role="group" aria-label="The dishes on a wheel">
@@ -1892,6 +1914,36 @@ function caveListFor(key){
   if(key==='drinks-other')return drinksAll().filter(d=>!DRINK_KIND_ORDER.includes(d.kind));
   return DISHES.filter(d=>d.category===key&&onMenu(d));
 }
+// r86 (1 Dec 2026, Sebastian 16:22: "would it be possible you change between vodkas, whiskeys, tequilas?"; 16:40: "a doble
+// carousel like the one that is in the bottom"; 16:51: "quiero los dos discos de la option A, pero haz el de abajo de color
+// verde y que no quede pegado"): on a site that asks for it (site.js kindWheel), a part of the drinks with several kinds
+// (Spirits) gets a second disc above the wheel at the bottom: its kinds on the top disc, the parts of the drinks on the bottom one. The dish page shows one
+// kind at a time, and ‹ › go bottle by bottle within it. A part opens at its first kind; a link to a bottle opens at its kind;
+// ?cat=spirits&kind=tequila at that kind. KW_PICK: the kind chosen now, by part.
+const KW_LABEL={gin:'Gins',whiskey:'Whiskeys',tequila:'Tequilas',vodka:'Vodkas',rum:'Rums',spirit:'More Spirits'};
+let KW_PICK={};
+function kwConf(key){const c=window.HF_SITE&&HF_SITE.kindWheel;return c&&Array.isArray(c[key])?c[key]:null;}
+function kwKinds(key){
+  const c=kwConf(key);if(!c)return [];
+  const L=caveListFor(key),out=c.filter(k=>L.some(d=>d.kind===k));          // the site's order; a kind with no drink shown is left out
+  L.forEach(d=>{if(d.kind&&!out.includes(d.kind))out.push(d.kind);});      // a kind the site didn't list: at the end
+  return out;
+}
+function kwOn(key){return !!key&&!!kwConf(key)&&swOn()&&kwKinds(key).length>1;}
+function kwLabel(key,k){
+  if(k==='spirit'){const L=caveListFor(key).filter(d=>d.kind===k);if(L.length&&L.every(d=>/mezcal/i.test(d.name)))return 'Mezcal';}   // Havana: Mezcal Unión
+  return KW_LABEL[k]||KIND_LABEL[k]||k;
+}
+function kwNow(key){const ks=kwKinds(key);return ks.includes(KW_PICK[key])?KW_PICK[key]:ks[0];}
+// The dish page's list: the part's drinks, or only the kind chosen now (startId: that bottle's kind).
+function caveListNow(key,startId){
+  const L=caveListFor(key);
+  if(!kwOn(key))return L;
+  const s=startId&&L.find(d=>d.id===startId);
+  if(s&&s.kind)KW_PICK[key]=s.kind;
+  const k=kwNow(key);KW_PICK[key]=k;
+  return L.filter(d=>d.kind===k);
+}
 // r58 (23 Nov 2026, Sebastian 16:25: "set 'happy hour' and it opens the menu for happy hour, it's different from the
 // regular drink menu because prices are different and there is only part of the drinks"): the drinks the manager gave a
 // Happy Hour price, in the drinks' own order (cocktails, beers…), each at its Happy Hour price. CAVE_KEY: the part of the
@@ -1922,7 +1974,7 @@ let CAVE_FORCE=null;
 function enterCave(startId){
   const key=CAVE_FORCE||CATEGORY_ORDER[warpIdx];CAVE_FORCE=null;
   if(RING==='main'&&key==='drinks'&&hasDrinkRing()){openDrinksRing();return;}     // r39
-  caveDishes=caveListFor(key);
+  caveDishes=caveListNow(key,startId);                 // r86: Spirits: one kind at a time
   caveDishIdx=Math.max(0,caveDishes.findIndex(d=>d.id===startId));
   caveViewIdx=0;
   caveSetCat(key);
@@ -1938,7 +1990,7 @@ function enterCave(startId){
   },rows?30:380);
 }
 function exitCave(){
-  document.getElementById('cave').classList.remove('open','cave-wheel','cave-secw');
+  document.getElementById('cave').classList.remove('open','cave-wheel','cave-secw','cave-kw');
   document.body.style.overflow='';
   CAVE_ARRIVED=false;
 }
@@ -2099,19 +2151,19 @@ function renderCave(animClass,mediaOnly){
   const pinned=getPins().includes(d.id);
   card.scrollTop=0;                      // a new dish starts at its photo (phones scroll the whole card)
   card.innerHTML=`
-    <section class="cave-sec cave-sec-media">
+    <section class="cave-sec cave-sec-media${caveViews(d).length<2?' one-view':''}">
       ${caveGradeBlock()}
       <button class="cave-pin${pinned?' pinned':''}" onclick="cavePin(event,'${d.id}')" aria-label="Save this dish" title="Save this dish">${PIN_SVG}</button>
-      ${caveSwipeHint('up')}
+      ${caveViews(d).length>1?caveSwipeHint('up'):''}
       <div class="cave-photo-row">
         ${multi?`<button class="cave-side" onclick="caveDish(-1)" aria-label="Previous dish"><span class="hint-tri">&#9664;</span><span class="side-emoji">${prevD.emoji}</span></button>`:'<span class="cave-side"></span>'}
         <div class="cave-media${soldOut?' is-sold':''}">${media}${soldTag}</div>
         ${caveViews(d).length>1?`<button type="button" class="cave-wv l" onclick="caveView(-1)" aria-label="Previous view of this dish">${caveChevron(-1)}</button><button type="button" class="cave-wv r" onclick="caveView(1)" aria-label="Next view of this dish">${caveChevron(1)}</button>`:''}
         ${multi?`<button class="cave-side" onclick="caveDish(1)" aria-label="Next dish"><span class="side-emoji">${nextD.emoji}</span><span class="hint-tri">&#9654;</span></button>`:'<span class="cave-side"></span>'}
       </div>
-      ${caveSwipeHint('down')}
+      ${caveViews(d).length>1?caveSwipeHint('down'):''}
       <div class="cave-vdots-h">
-        ${caveViews(d).map(v=>`<span class="cave-vdot${caveViewIdx===v?' active':''}" onclick="caveSetView(${v})" title="${['Plate','Ingredients','Description'][v]}"></span>`).join('')}
+        ${caveViews(d).length<2?'':caveViews(d).map(v=>`<span class="cave-vdot${caveViewIdx===v?' active':''}" onclick="caveSetView(${v})" title="${['Plate','Ingredients','Description'][v]}"></span>`).join('')}
       </div>
       <div class="cave-wlabels">${caveWheelLabels(d)}</div>
     </section>
@@ -2146,6 +2198,7 @@ function caveKindTag(d){
   if(!d||d.category!=='drinks'||!KIND_LABEL[d.kind])return '';
   const key=CATEGORY_ORDER[warpIdx];
   if(DRINK_CAVES[key]&&DRINK_CAVES[key].length===1)return '';
+  if(kwOn(key))return '';                             // r86: one kind at a time: the title and the wheel say it
   return `<div class="cave-kind">${KIND_LABEL[d.kind]}</div>`;
 }
 // A dish's pairing: the drink the manager chose from the menu (its own photo and name; a tap opens it), or what
@@ -2167,7 +2220,7 @@ function caveGoDrink(id){
   if(!p)return;
   const from={ring:RING,key:CATEGORY_ORDER[warpIdx],dish:caveDishes.length?caveDishes[caveDishIdx].id:null,list:caveDishes.slice()};
   ringSet('drinks',drinkCaveOf(p));
-  caveDishes=caveListFor(CATEGORY_ORDER[warpIdx]);
+  caveDishes=caveListNow(CATEGORY_ORDER[warpIdx],id);
   caveDishIdx=Math.max(0,caveDishes.findIndex(x=>x.id===id));
   caveViewIdx=0;
   caveSetCat(CATEGORY_ORDER[warpIdx]);
@@ -2177,7 +2230,8 @@ function caveGoDrink(id){
 function pairBack(){
   const f=PAIR_FROM;PAIR_FROM=null;
   ringSet(f.ring,f.key);
-  caveDishes=f.list.length?f.list:caveListFor(f.key);
+  if(f.list.length&&kwOn(f.key)&&f.list[0].kind)KW_PICK[f.key]=f.list[0].kind;   // r86
+  caveDishes=f.list.length?f.list:caveListNow(f.key);
   caveDishIdx=Math.max(0,caveDishes.findIndex(x=>x.id===f.dish));
   caveViewIdx=0;
   caveSetCat(f.key);
@@ -2281,8 +2335,14 @@ function caveDish(dir){if(!caveDishes.length)return;caveDishIdx=(caveDishIdx+dir
 // a dish has the ingredients view only when it has that photo.
 // r40 (Sebastian, 19 Oct 23:57): neither the appetizers nor the sides have it either.
 const NO_OPEN_VIEW=['drinks','starters','appetizers','sides'];
-function caveViews(d){return d&&!NO_OPEN_VIEW.includes(d.category)&&d.imgOpen?[0,1,2]:[0,2];}
-function caveView(dir){if(!caveDishes.length)return;const v=caveViews(caveDishes[caveDishIdx]),i=Math.max(0,v.indexOf(caveViewIdx));caveViewIdx=v[(i+dir+v.length)%v.length];renderCave(caveWheelOn()?(dir>0?'anim-l':'anim-r'):(dir>0?'anim-u':'anim-d'),true);}
+// r86 (1 Dec 2026, Sebastian 16:22: "the spirits doesn't need a description"): on a site that asks for it (site.js
+// noDescCaves), the drinks of those parts of the menu show only their photo: no description page (no blue arrows up and
+// down), and no description under their name in the dish window or the rating window. The words stay saved (Manager,
+// and Fork's Rating finds a bottle's type from them).
+function noDesc(d){const c=window.HF_SITE&&HF_SITE.noDescCaves;return !!(d&&d.category==='drinks'&&Array.isArray(c)&&c.some(k=>(DRINK_CAVES[k]||[]).includes(d.kind)));}
+function descShown(d){return d&&!noDesc(d)?(d.desc||''):'';}
+function caveViews(d){const v=d&&!NO_OPEN_VIEW.includes(d.category)&&d.imgOpen?[0,1,2]:[0,2];return noDesc(d)?v.filter(x=>x!==2):v;}
+function caveView(dir){if(!caveDishes.length)return;const v=caveViews(caveDishes[caveDishIdx]);if(v.length<2)return;const i=Math.max(0,v.indexOf(caveViewIdx));caveViewIdx=v[(i+dir+v.length)%v.length];renderCave(caveWheelOn()?(dir>0?'anim-l':'anim-r'):(dir>0?'anim-u':'anim-d'),true);}
 function caveSetView(i){if(!caveDishes.length||i===caveViewIdx||!caveViews(caveDishes[caveDishIdx]).includes(i))return;const dir=i>caveViewIdx?'anim-u':'anim-d';caveViewIdx=i;renderCave(dir,true);}
 function caveSetDish(i){if(i===caveDishIdx)return;const dir=i>caveDishIdx?'anim-l':'anim-r';caveDishIdx=i;renderCave(dir);}
 function caveOpenDish(id){
@@ -2480,7 +2540,7 @@ function caveCatEnter(idx,dir){
   PAIR_FROM=null;
   if(RING==='main'&&CATEGORY_ORDER[idx]==='drinks'&&hasDrinkRing()){                    // r39
     DTAB=dTabNow();ringSet('drinks',drinksRing()[0]);                                     // r76: the tab served now
-    caveDishes=caveListFor(CATEGORY_ORDER[warpIdx]);caveDishIdx=0;caveViewIdx=0;
+    delete KW_PICK[CATEGORY_ORDER[warpIdx]];caveDishes=caveListNow(CATEGORY_ORDER[warpIdx]);caveDishIdx=0;caveViewIdx=0;   // r86: at its first kind
     caveSetCat(CATEGORY_ORDER[warpIdx]);
     renderCave(dir>0?'anim-l':'anim-r');
     return 'ring';
@@ -2492,7 +2552,7 @@ function caveCatEnter(idx,dir){
   updateWarpCatName();
   warpRender();
   const key=CATEGORY_ORDER[idx];
-  caveDishes=caveListFor(key);
+  delete KW_PICK[key];caveDishes=caveListNow(key);    // r86: another part opens at its first kind
   caveDishIdx=0;
   caveViewIdx=0;
   caveSetCat(key);
@@ -2972,11 +3032,17 @@ function swSync(){
   cave.classList.toggle('cave-secw',on);
   w.hidden=!on;
   if(!on)return;
+  const key=CATEGORY_ORDER[warpIdx],kw=kwOn(key);                                   // r86: Spirits: two rings
+  cave.classList.toggle('cave-kw',kw);
   const nm=document.getElementById('cave-wname'),cc=document.getElementById('cave-cat');
-  if(nm&&cc)nm.textContent=cc.textContent;
-  swInit();swRender(true,0);
+  if(nm&&cc)nm.textContent=cc.textContent+(kw?' · '+kwLabel(key,kwNow(key)):'');   // "Spirits · Tequilas"
+  w.setAttribute('aria-label',kw?'Two wheels: the kinds of '+cc.textContent.toLowerCase()+' on the top one, the parts of the menu on the bottom one: spin either one':'The parts of the menu on a wheel: spin it for another part');
+  swInit();swRender(true,0);kwRender(true,0);
 }
-function swRadius(){const d=document.querySelector('#cave-swheel .cw-disc');return ((d&&d.offsetWidth)||620)/2-56;}
+function swRadius(){const d=document.querySelector('#cave-swheel .cw-disc.sw-main');return ((d&&d.offsetWidth)||620)/2-56;}   // r86: the parts' disc
+// r86: the kinds' disc (Spirits): smaller, behind and above the parts' disc
+function kwRadius(){const d=document.querySelector('#cave-swheel .cw-disc.sw-kdisc');return ((d&&d.offsetWidth)||540)/2-56;}
+const KW_STEP=21;
 function swRender(anim,rot){
   const spots=document.getElementById('sw-spots');if(!spots)return;
   const n=CATEGORY_ORDER.length,sig=CATEGORY_ORDER.map(k=>k+':'+((portalDish(k)||{}).img||'')).join('|');
@@ -3002,19 +3068,62 @@ function swRender(anim,rot){
     s.classList.toggle('on',o===0);s.setAttribute('aria-current',o===0?'true':'false');
   });
 }
-const SW_STEP=19;
+const SW_STEP=21;   // r86: 19 → 21, so the bottles at the sides of the wheel don't touch each other (computers most)
 function swGo(steps){
   if(!steps)return;
   const spots=document.getElementById('sw-spots');if(spots)spots._steps=steps;
   caveCatTo(caveCatTarget+steps);                    // as the bar: that part opens at its first dish
 }
+// r86: the kinds on their own disc (Vodkas, Tequilas, Whiskeys…), each with its first bottle's photo; the one shown now on top.
+function kwRender(anim,rot){
+  const sp=document.getElementById('sw-kinds');if(!sp)return;
+  const key=CATEGORY_ORDER[warpIdx],on=kwOn(key),ks=on?kwKinds(key):[],L=on?caveListFor(key):[];
+  const first=k=>L.find(d=>d.kind===k&&d.img)||L.find(d=>d.kind===k);
+  const sig=on?key+'|'+ks.map(k=>k+':'+((first(k)||{}).img||'')).join('|'):'';
+  if(sp._sig!==sig){
+    sp._sig=sig;anim=false;
+    sp.innerHTML=ks.map((k,i)=>{const pd=first(k),lb=kwLabel(key,k);
+      return `<button type="button" class="sw-cave sw-kind" data-i="${i}" data-kind="${hfEsc(k)}" aria-label="${hfEsc(lb)}"><span class="sw-arch"><span class="sw-open">`
+        +(pd&&pd.img?`<img src="${hfImgSrc(pd.img,160)}" data-orig="${hfEsc(pd.img)}" alt="" draggable="false" loading="lazy" onerror="rowsImgErr(this)">`:`<span class="rw-emoji">\u{1F943}</span>`)
+        +`</span></span><span class="sw-name">${hfEsc(lb)}</span></button>`;}).join('');
+  }
+  if(!on)return;
+  const R=kwRadius(),n=ks.length,cur=Math.max(0,ks.indexOf(kwNow(key))),steps=sp._steps||0;sp._steps=0;
+  sp.querySelectorAll('.sw-cave').forEach(s=>{
+    let o=((+s.dataset.i-cur)%n+n)%n;if(o>n/2)o-=n;
+    const prev=s._o;s._o=o;
+    const jump=prev!==undefined&&o-prev!==-steps;
+    const a=(-90+o*KW_STEP+(rot||0))*Math.PI/180,show=Math.abs(o)<=2;          // the ones further round are behind the parts' disc
+    s.style.transition=anim&&!jump?'':'none';
+    s.style.transform=`translate(-50%,-50%) translate(${(R*Math.cos(a)).toFixed(1)}px,${(R*Math.sin(a)).toFixed(1)}px) scale(${o===0?1.15:1})`;
+    s.style.opacity=show?'1':'0';s.style.pointerEvents=show?'':'none';
+    s.style.zIndex=String(10-Math.abs(o));
+    s.querySelector('.sw-name').style.opacity=Math.abs(o)<=1?'1':'0';
+    s.tabIndex=o===0?0:-1;
+    s.classList.toggle('on',o===0);s.setAttribute('aria-current',o===0?'true':'false');
+  });
+}
+// Another kind: its first bottle (steps: how many places round, + to the left as the parts' wheel).
+function kwGo(steps){
+  const key=CATEGORY_ORDER[warpIdx];if(!steps||!kwOn(key))return;
+  const ks=kwKinds(key),i=Math.max(0,ks.indexOf(kwNow(key)));
+  KW_PICK[key]=ks[((i+steps)%ks.length+ks.length)%ks.length];
+  const sp=document.getElementById('sw-kinds');if(sp)sp._steps=steps;
+  caveDishes=caveListNow(key);caveDishIdx=0;caveViewIdx=0;
+  renderCave(steps>0?'anim-l':'anim-r');
+}
 function swInit(){
   const w=document.getElementById('cave-swheel');if(!w||w._init)return;w._init=1;
-  let on=false,a0=0,cx=0,cy=0,moved=false,pid=null,delta=0;
+  let on=false,a0=0,cx=0,cy=0,moved=false,pid=null,delta=0,ring='p';
   const ang=e=>Math.atan2(e.clientY-cy,e.clientX-cx)*180/Math.PI;
   w.addEventListener('pointerdown',e=>{
     if(e.button>0||e.target.closest('.cw-sb'))return;      // r81: the arrows by SPIN are buttons (below)
-    const r=w.querySelector('.cw-disc').getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;
+    // r86: with two discs (Spirits), a finger on the parts' disc (in front) turns the parts, anywhere else the kinds
+    const r=w.querySelector('.cw-disc.sw-main').getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2;
+    ring='p';
+    if(kwOn(CATEGORY_ORDER[warpIdx])&&Math.hypot(e.clientX-cx,e.clientY-cy)>r.width/2){
+      const k=w.querySelector('.cw-disc.sw-kdisc').getBoundingClientRect();cx=k.left+k.width/2;cy=k.top+k.height/2;ring='k';
+    }
     a0=ang(e);on=true;moved=false;pid=e.pointerId;delta=0;
   });
   w.querySelectorAll('.cw-sb').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();swGo(+b.dataset.go);}));
@@ -3023,15 +3132,16 @@ function swInit(){
     let d=ang(e)-a0;d=((d+540)%360)-180;
     if(!moved&&Math.abs(d)<2.5)return;
     if(!moved){moved=true;try{w.setPointerCapture(pid);}catch(err){}}
-    delta=d;swRender(false,d);
+    delta=d;if(ring==='k')kwRender(false,d);else swRender(false,d);
   });
   const end=e=>{
     if(!on||e.pointerId!==pid)return;on=false;
-    if(!moved){                                          // a tap: that part comes to the top and opens
+    if(!moved){                                          // a tap: that part (or kind) comes to the top and opens
       const el=document.elementFromPoint(e.clientX,e.clientY),s=el&&el.closest&&el.closest('.sw-cave');
-      if(s&&s._o)swGo(s._o);
+      if(s&&s._o){if(s.classList.contains('sw-kind'))kwGo(s._o);else swGo(s._o);}
       return;
     }
+    if(ring==='k'){const st=Math.round(-delta/KW_STEP);if(st)kwGo(st);else kwRender(true,0);return;}
     const st=Math.round(-delta/SW_STEP);
     if(st)swGo(st);else swRender(true,0);
   };
@@ -3039,10 +3149,11 @@ function swInit(){
   w.addEventListener('wheel',e=>{e.preventDefault();if(w._at&&Date.now()-w._at<280)return;w._at=Date.now();swGo((e.deltaY||e.deltaX)>0?1:-1);},{passive:false});
   w.addEventListener('keydown',e=>{
     if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();swGo(e.key==='ArrowRight'?1:-1);}
+    else if((e.key==='ArrowUp'||e.key==='ArrowDown')&&kwOn(CATEGORY_ORDER[warpIdx])){e.preventDefault();e.stopPropagation();kwGo(e.key==='ArrowDown'?1:-1);}   // r86: the kinds
     else if(e.key==='Enter'||e.key===' '){e.preventDefault();}
   });
 }
-window.addEventListener('resize',()=>{if(swOn()&&document.getElementById('cave').classList.contains('open'))swRender(false,0);});
+window.addEventListener('resize',()=>{if(swOn()&&document.getElementById('cave').classList.contains('open')){swRender(false,0);kwRender(false,0);}});
 
 // ?cat=… on Rows: that part's row comes into view
 function rowsShow(k){
@@ -3057,7 +3168,7 @@ function renderDishModal(id){
   currentDishId=id;
   document.getElementById('modal-dish-pic').innerHTML=dishPicHtml(d,300);      // r52: the photo, not an icon
   document.getElementById('modal-name').textContent=d.name;
-  document.getElementById('modal-desc').textContent=(dishPriceText(d)?dishPriceText(d)+' · ':'')+d.desc;
+  document.getElementById('modal-desc').textContent=[dishPriceText(d),descShown(d)].filter(Boolean).join(' · ');   // r86: a spirit, its price only
   loadReviews(id,RESTAURANT_ID);
   document.getElementById('modal').classList.add('open');
 }
@@ -3122,7 +3233,7 @@ function openRatingModal(){
   const d=DISHES.find(x=>x.id===currentDishId);
   document.getElementById('r-dish-pic').innerHTML=dishPicHtml(d,240);          // r52: the photo, not an icon
   document.getElementById('r-dish-name').textContent=d.name;
-  document.getElementById('r-dish-desc').textContent=(dishPriceText(d)?dishPriceText(d)+' · ':'')+d.desc;
+  document.getElementById('r-dish-desc').textContent=[dishPriceText(d),descShown(d)].filter(Boolean).join(' · ');   // r86: a spirit, its price only
   // r52 (Sebastian, 3 Nov): nothing chosen for the guest — every row starts empty, and all five must be chosen.
   ['sl-flavor','sl-worth','sl-sig','sl-hosp','sl-atm'].forEach(id=>{document.getElementById(id).value=0;});
   ['lbl-flavor','lbl-worth','lbl-sig','lbl-hosp','lbl-atm'].forEach(id=>{document.getElementById(id).textContent='–';});
@@ -3967,6 +4078,7 @@ loadMyLevel();
   }
   const dishId=params.get('dish');
   let cat=params.get('cat');
+  if(cat&&params.get('kind'))KW_PICK[cat]=params.get('kind');    // r86: ?cat=spirits&kind=tequila (kwNow checks it)
   if(cat==='top-rated')cat=CATEGORY_ORDER.find(k=>topKind(k))||null;      // the old single Top Rated cave
   if(dishId&&DISHES.find(d=>d.id===dishId)){caveOpenDish(dishId);CAVE_ARRIVED=true;return;}
   // r76: the drinks' tabs: ?ring=drinks&menu=happy-hour (or brunch, or main for the Drinks tab), or one of their parts
