@@ -1252,6 +1252,145 @@ document.write('<link rel="manifest" href="'+(A.manifest||'/staff-app.json')+'">
   .rw-log q { display:block; font-style:italic; margin-top:.15rem; }
   .m-codes input:disabled + span { opacity:.6; }
 
+  /* ── r90 · INVENTORY (Menu → the card under Food | Drinks, and its pages) ── */
+  .iv-card { background:var(--white); border:1.5px solid var(--border); border-radius:16px; padding:.85rem .95rem .9rem; margin:0 0 1rem; box-shadow:var(--shadow-sm); font-family:var(--sans); color:var(--text); }
+  .iv-card.iv-skel { min-height:9.5rem; background:linear-gradient(90deg, var(--white), var(--off-white), var(--white)); }
+  .iv-head { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+  .iv-t { font-size:.62rem; font-weight:600; letter-spacing:.18em; text-transform:uppercase; color:var(--red); }
+  .iv-all { background:none; border:none; padding:.2rem 0; font-family:var(--sans); font-size:.8rem; font-weight:600; color:var(--red); cursor:pointer; }
+  .iv-k { display:flex; align-items:baseline; gap:.4rem; font-size:.6rem; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin:.75rem .1rem .35rem; }
+  .iv-k small { font-weight:500; letter-spacing:.04em; }
+  .iv-tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.4rem; }
+  .iv-tile { border:none; border-radius:12px; padding:.42rem .3rem; display:flex; align-items:baseline; justify-content:center; gap:.35rem; cursor:pointer; font-family:var(--sans); }
+  .iv-tile b { font-family:var(--serif); font-size:1.45rem; line-height:1; font-weight:700; }
+  .iv-tile span { font-size:.62rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+  .iv-tile.out { background:#F7E3E1; color:#B01015; } .iv-tile.low { background:#F6EBD6; color:#8A5A0B; } .iv-tile.ok { background:#E5F2E7; color:#2E6B3A; }
+  .iv-tile.zero { opacity:.55; }
+  .iv-more { font-size:.7rem; color:var(--muted); margin:.3rem .1rem 0; }
+  .iv-last { font-size:.72rem; color:var(--muted); margin-top:.6rem; }
+  .iv-last b { color:var(--text); font-weight:600; }
+  .iv-count { border:none; background:var(--red); color:#fff; border-radius:999px; padding:.62rem .95rem; font:600 .68rem var(--sans); letter-spacing:.14em; text-transform:uppercase; cursor:pointer; }
+  .iv-wide { display:block; width:100%; margin-top:.7rem; text-align:center; }
+  .iv-btn2 { border:1.5px solid var(--border); background:var(--white); color:var(--text); border-radius:999px; padding:.55rem .9rem; font:600 .66rem var(--sans); letter-spacing:.12em; text-transform:uppercase; cursor:pointer; }
+  .iv-tag { flex:none; border-radius:999px; padding:.2rem .6rem; font-size:.62rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; }
+  .iv-tag.out { background:#F7E3E1; color:#B01015; } .iv-tag.low { background:#F6EBD6; color:#8A5A0B; } .iv-tag.ok { background:#E5F2E7; color:#2E6B3A; }
+  .iv-tag.new, .iv-tag.none { background:var(--off-white); color:var(--muted); }
+  /* the pages (over the tab, like the Reviews' Filters page) */
+  .iv-page .rw-pbody { padding-top:.6rem; background:var(--cream, var(--off-white)); }
+  .iv-seg { display:grid; grid-template-columns:1fr 1fr; background:var(--white); border:1.5px solid var(--border); border-radius:999px; padding:3px; margin:0 0 .65rem; }
+  .iv-seg button { border:none; background:none; text-align:center; padding:.5rem; border-radius:999px; font:600 .8rem var(--sans); color:var(--muted); cursor:pointer; }
+  .iv-seg button.on { background:var(--ink); color:var(--white); }
+  .iv-search { display:flex; align-items:center; gap:.5rem; background:#fff; border:1.5px solid var(--border); border-radius:999px; padding:.5rem .85rem; margin:0 0 .6rem; color:var(--muted); }
+  .iv-search input { flex:1; min-width:0; border:none; outline:none; background:none; font:500 .9rem var(--sans); color:var(--text); }
+  .iv-chips { display:flex; gap:.35rem; flex-wrap:wrap; margin:0 0 .5rem; }
+  .iv-chips.scroll { flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding-bottom:2px; }
+  .iv-chips.scroll::-webkit-scrollbar { display:none; }
+  .iv-chip { flex:none; border-radius:999px; padding:.34rem .75rem; font:600 .74rem var(--sans); border:1.5px solid var(--border); background:var(--white); color:var(--muted); cursor:pointer; white-space:nowrap; }
+  .iv-chip.on { background:var(--ink); border-color:var(--ink); color:var(--white); }
+  .iv-chip.out { color:#B01015; } .iv-chip.low { color:#8A5A0B; } .iv-chip.ok { color:#2E6B3A; }
+  .iv-chip.on.out, .iv-chip.on.low, .iv-chip.on.ok { color:var(--white); }
+  .iv-sortrow { display:flex; align-items:center; gap:.5rem; margin:0 0 .4rem; font-size:.74rem; color:var(--muted); }
+  .iv-sortrow select { flex:1; min-width:0; border:1.5px solid var(--border); border-radius:10px; background:#fff; padding:.4rem .55rem; font:600 .8rem var(--sans); color:var(--text); }
+  .iv-grp { display:flex; align-items:center; gap:.5rem; font-size:.62rem; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:var(--red); margin:.95rem .1rem .3rem; }
+  .iv-grp small { color:var(--muted); letter-spacing:.06em; font-weight:500; }
+  .iv-grp::after { content:''; flex:1; height:1px; background:var(--border); }
+  .iv-list { background:var(--white); border:1.5px solid var(--border); border-radius:14px; padding:0 .85rem; }
+  .iv-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.2rem .6rem; width:100%; padding:.6rem 0; border:none; border-top:1px solid var(--border); background:none; text-align:left; font-family:var(--sans); color:var(--text); cursor:pointer; }
+  .iv-list > .iv-row:first-child, .iv-list > .iv-drow:first-child { border-top:none; }
+  .iv-name { font-family:var(--serif); font-size:1.05rem; font-weight:600; line-height:1.15; min-width:0; overflow-wrap:anywhere; }
+  .iv-row .iv-tag { grid-row:1 / span 2; grid-column:2; }
+  .iv-bar { grid-column:1; height:5px; border-radius:9px; background:var(--off-white); overflow:hidden; }
+  .iv-bar i { display:block; height:100%; border-radius:9px; }
+  .iv-bar i.out { background:#B01015; } .iv-bar i.low { background:#C98A1B; } .iv-bar i.ok { background:#3E8A4E; } .iv-bar i.new { background:transparent; }
+  .iv-meta { grid-column:1; font-size:.72rem; color:var(--muted); }
+  .iv-meta b { color:var(--text); font-weight:600; }
+  .iv-used { grid-column:1 / -1; font-size:.7rem; color:var(--muted); }
+  .iv-used b { color:var(--text); font-weight:600; }
+  .iv-why { color:#B01015; font-weight:600; } .iv-why.low { color:#8A5A0B; }
+  .iv-drow { display:grid; grid-template-columns:50px minmax(0,1fr) auto; align-items:center; gap:.15rem .65rem; width:100%; padding:.55rem 0; border:none; border-top:1px solid var(--border); background:none; text-align:left; font-family:var(--sans); color:var(--text); cursor:pointer; }
+  .iv-th { grid-row:1 / span 2; width:50px; height:50px; border-radius:12px; background:var(--off-white); display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:1.3rem; }
+  .iv-th img { width:118%; height:118%; object-fit:contain; }
+  .iv-drow .iv-name, .iv-drow .iv-meta { grid-column:2; }
+  .iv-drow .iv-tag { grid-row:1 / span 2; grid-column:3; }
+  .iv-hid { font-size:.6rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-left:.3rem; font-family:var(--sans); }
+  .iv-empty { text-align:center; color:var(--muted); font-size:.84rem; padding:1.4rem .5rem; }
+  .iv-note { font-size:.74rem; color:var(--muted); line-height:1.45; margin:.6rem .1rem 0; }
+  .iv-note b { color:var(--text); }
+  .iv-pfoot { flex-wrap:wrap; }
+  .iv-pfoot .iv-count, .iv-pfoot .iv-btn2 { flex:1 1 0; min-height:46px; }
+  .iv-pfoot > button, .iv-leave button { white-space:nowrap; letter-spacing:.1em; font-size:.7rem; padding-left:.5rem; padding-right:.5rem; }
+  .iv-leave button { min-height:40px; padding-top:.5rem; padding-bottom:.5rem; }
+  .iv-pfoot .iv-count:disabled { opacity:.45; cursor:default; }
+  /* one dish */
+  .iv-big { text-align:center; margin:.1rem 0 .2rem; }
+  .iv-big img { height:160px; max-width:100%; object-fit:contain; filter:drop-shadow(0 6px 10px rgba(0,0,0,.25)); }
+  .iv-dh { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+  .iv-h { font-family:var(--serif); font-size:1.55rem; font-weight:700; line-height:1.1; margin:0; }
+  .iv-alert { border-radius:12px; padding:.55rem .75rem; font-size:.8rem; font-weight:600; margin:.6rem 0 .2rem; }
+  .iv-alert.out { background:#F7E3E1; color:#B01015; } .iv-alert.low { background:#F6EBD6; color:#8A5A0B; }
+  .iv-box { background:var(--white); border:1.5px solid var(--border); border-radius:14px; padding:.75rem .85rem; }
+  .iv-sw { display:flex; align-items:center; justify-content:space-between; gap:.8rem; cursor:pointer; }
+  .iv-sw b { font-size:.86rem; }
+  .iv-tog { flex:none; width:44px; height:26px; border-radius:999px; background:#CFC6BC; position:relative; border:none; cursor:pointer; padding:0; }
+  .iv-tog::after { content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:left .15s; }
+  .iv-tog.on { background:#3E8A4E; } .iv-tog.on::after { left:21px; }
+  /* forms */
+  .iv-lab { display:block; font-size:.62rem; font-weight:600; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin:.8rem 0 .3rem; }
+  .iv-lab:first-child { margin-top:0; }
+  .iv-in { width:100%; box-sizing:border-box; border:1.5px solid var(--border); border-radius:10px; background:#fff; padding:.6rem .7rem; font:500 .95rem var(--sans); color:var(--text); }
+  .iv-2 { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
+  .iv-help { font-size:.7rem; color:var(--muted); margin-top:.3rem; line-height:1.4; }
+  .iv-err { background:#F7E3E1; color:#B01015; border-radius:10px; padding:.5rem .7rem; font-size:.8rem; font-weight:600; margin:.6rem 0 0; }
+  .iv-dchip { display:inline-flex; align-items:center; gap:.3rem; background:var(--off-white); border:none; border-radius:999px; padding:.3rem .65rem; font:500 .76rem var(--sans); color:var(--text); margin:.15rem .25rem 0 0; cursor:pointer; }
+  .iv-dchip.add { background:none; border:1.5px dashed var(--border); color:var(--red); font-weight:600; }
+  .iv-remove { display:block; width:100%; margin-top:1rem; background:none; border:1.5px solid rgba(176,16,21,.35); color:#7E0A0E; border-radius:999px; padding:.6rem; font:600 .8rem var(--sans); cursor:pointer; }
+  /* counting */
+  .iv-prog { height:6px; border-radius:9px; background:var(--white); overflow:hidden; margin:.15rem 0 .45rem; border:1px solid var(--border); }
+  .iv-prog i { display:block; height:100%; background:var(--red); }
+  .iv-sum { font-size:.76rem; color:var(--muted); margin:.1rem .1rem .45rem; }
+  .iv-sum b { color:var(--text); }
+  .iv-crow { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.1rem .5rem; padding:.55rem 0; border-top:1px solid var(--border); }
+  .iv-list > .iv-crow:first-child { border-top:none; }
+  .iv-crow.done { background:linear-gradient(90deg, rgba(62,138,78,.08), transparent); }
+  .iv-crow.has-th { grid-template-columns:44px minmax(0,1fr) auto; }
+  .iv-crow.has-th .iv-th { width:44px; height:44px; }
+  .iv-crow.has-th .iv-name, .iv-crow.has-th .iv-meta { grid-column:2; }
+  .iv-crow .iv-name, .iv-crow .iv-meta { grid-column:1; }
+  .iv-step { grid-row:1 / span 2; grid-column:2; display:flex; align-items:center; gap:.25rem; }
+  .iv-crow.has-th .iv-step { grid-column:3; }
+  .iv-step button { width:34px; height:34px; border-radius:50%; border:1.5px solid var(--border); background:var(--white); font:600 1.05rem var(--sans); color:var(--text); padding:0; cursor:pointer; }
+  .iv-num { display:flex; align-items:center; gap:.15rem; width:76px; height:36px; box-sizing:border-box; border:1.5px solid var(--border); border-radius:10px; background:#fff; padding:0 .4rem; }
+  .iv-num input { width:100%; min-width:0; border:none; outline:none; background:none; text-align:right; font:700 .95rem var(--sans); color:var(--text); -moz-appearance:textfield; }
+  .iv-num input::-webkit-outer-spin-button, .iv-num input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+  .iv-num small { flex:none; font-size:.64rem; color:var(--muted); max-width:38px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .iv-crow.done .iv-num { border-color:#3E8A4E; }
+  .iv-leave { background:#F6EBD6; color:#5E3E08; border-radius:12px; padding:.6rem .75rem; font-size:.8rem; margin:0 0 .6rem; display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+  .iv-leave b { flex:1 1 100%; }
+  .iv-leave button { flex:1; }
+  @media (min-width:700px){ .iv-page .rw-pbody { padding-left:1.4rem; padding-right:1.4rem; } }
+  .iv-other { display:block; width:100%; margin-top:.55rem; background:var(--off-white); border:none; border-radius:10px; padding:.45rem .65rem; text-align:left; font:500 .74rem var(--sans); color:var(--muted); cursor:pointer; }
+  .iv-other b.out { color:#B01015; } .iv-other b.low { color:#8A5A0B; }
+  .iv-card .iv-empty { padding:.8rem .3rem .2rem; }
+  .iv-page { box-shadow:0 0 0 100vmax rgba(22,16,10,.38); }
+  .iv-ptop { padding:calc(env(safe-area-inset-top,0px) + .6rem) 1rem .65rem; border-bottom:1px solid var(--border); background:var(--white); }
+  .iv-back { display:inline-flex; align-items:center; gap:.1rem; max-width:100%; background:none; border:none; padding:.2rem .2rem .2rem 0; margin-left:-.2rem; font:600 .82rem var(--sans); color:var(--red); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .iv-ptitle { display:flex; align-items:baseline; justify-content:space-between; gap:.6rem; margin:.1rem 0 .55rem; }
+  .iv-ptitle span { font-family:var(--serif); font-size:1.75rem; font-weight:700; line-height:1.05; color:var(--text); }
+  .iv-ptitle small { font:700 .6rem var(--sans); letter-spacing:.18em; text-transform:uppercase; color:var(--muted); }
+  .iv-ptop .iv-seg { margin-bottom:.55rem; }
+  .iv-ptop .iv-search { margin-bottom:0; }
+  .iv-seg button small { font-weight:700; opacity:.7; margin-left:.25rem; }
+  .iv-sortrow { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin:.2rem 0 .2rem; }
+  .iv-sel span { display:block; font-size:.58rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0 0 .2rem .2rem; }
+  .iv-sel select { width:100%; border:1.5px solid var(--border); border-radius:10px; background:#fff; padding:.42rem .5rem; font:600 .8rem var(--sans); color:var(--text); }
+  .iv-crow.bad .iv-num { border-color:#B01015; background:#FDF1F0; }
+  .iv-pick .rw-ck { padding:.55rem 0; }
+  .iv-pick .rw-ck .n { font-size:.7rem; }
+  .iv-ro { display:grid; grid-template-columns:auto 1fr; gap:.35rem .9rem; font-size:.84rem; }
+  .iv-ro dt { color:var(--muted); } .iv-ro dd { margin:0; font-weight:600; }
+  html[data-site="havana"] .iv-page .rw-pbody { background:var(--hv-sky-pale); }
+  html[data-site="havana"] .iv-tile b, html[data-site="havana"] .iv-name, html[data-site="havana"] .iv-h { font-weight:800; }
+
   /* ── r52 · the Filters page and the calendar (a page of their own, over the tab) ── */
   body.rw-locked { overflow:hidden; }
   .rw-page { position:fixed; inset:0; z-index:700; background:var(--white); display:flex; flex-direction:column; max-width:560px; margin:0 auto; }
@@ -1776,7 +1915,8 @@ function mountPage(){
   ckHeadLoad();                                                 // r72: the clock-in button in the Signed-in card
   if(TAB==='reservations') rvStart();
   else if(TAB==='menu' && !DISHES_LOADED) loadDishes();
-  if(TAB==='menu' && TR.rid!==RESTAURANT.id) trLoad();          // r36: the Top Rated caves
+  if(TAB==='menu') ivSummaryLoad();                             // r90: the Inventory card (managers, and crew who count)
+  if(TAB==='menu' && levelHere()>=2 && TR.rid!==RESTAURANT.id) trLoad();          // r36: the Top Rated caves
   else if(TAB==='team') teamMount();                            // r70: the people (managers) and the schedule
   if(TAB==='events') evStart();                                // r50: the events
   if(TAB==='reviews') rwStart();                               // r52: every review in one list
@@ -1784,7 +1924,10 @@ function mountPage(){
 
 function levelHere(){ return RESTAURANT ? Number(RESTAURANT.level)||0 : 0; }
 // Crew (1) see Reservations and (r70) Team, with the schedule only; everyone above sees every tab.
-function allowedTabs(){ return levelHere() >= 2 ? ['reservations','menu','team','events','reviews'] : ['reservations','team']; }   // r70: crew see Team → Schedule
+function allowedTabs(){
+  if(levelHere() >= 2) return ['reservations','menu','team','events','reviews'];
+  return RESTAURANT && RESTAURANT.canCount === true ? ['reservations','menu','team'] : ['reservations','team'];   // r70: crew see Team → Schedule; r90: Menu → Inventory for crew who count
+}
 
 function switchTab(t){
   if(!allowedTabs().includes(t) || t===TAB) return;
@@ -1792,6 +1935,7 @@ function switchTab(t){
   if(history.replaceState) history.replaceState(null, '', '#'+t);
   if(t!=='reservations'){ RV.view = 'day'; document.body.classList.remove('rv-mode'); rvPaintSheet(); mpStop(); mpPaintSheet(); mpHideToast(); }
   rwClosePage();                                               // r52: a Filters page left open goes away with its tab
+  ivClose();                                                   // r90: and an Inventory page
   window.scrollTo(0, 0);
   mountPage();
 }
@@ -1906,6 +2050,7 @@ function render(){
   if(TAB==='menu'){
     if(DISHES_ERROR){ wrap().innerHTML = top + '<div class="m-err">'+esc(DISHES_ERROR)+'</div>'; return; }
     if(!DISHES_LOADED){ wrap().innerHTML = top + '<div class="m-skel"></div><div class="m-skel"></div><div class="m-skel"></div>'; return; }
+    if(levelHere() < 2){ wrap().innerHTML = top + dishGroupsHtml(DISHES_ROWS, true); return; }     // r90: crew who count: Food | Drinks and the Inventory card
     // r40: the dishes and drinks first (the way to find them at the top), the Top Rated settings after them.
     wrap().innerHTML = top + (DISHES_ROWS.length ? dishGroupsHtml(DISHES_ROWS) + '<div class="mg-tr-gap"></div>' + dsCardHtml() + hhCardHtml() + trCardHtml()
                                                  : dsCardHtml() + hhCardHtml() + trCardHtml() + '<div class="m-empty">This restaurant has no dishes yet.</div>');
@@ -1917,6 +2062,761 @@ function render(){
   rvRender();
 }
 
+
+// ── r90 · INVENTORY (Sebastian, 9 Dec 00:48: "add inventary system here … Start to count every ingredient";
+// 13 Dec 17:27: "Please use C tiles", "add two different, dishes and ingredients"; 23:03: "use both, short descriptions
+// and the ingredients words", "create more filters for the ingredients like list by name and others") ──
+// Menu tab: a card between Food | Drinks and the carousel — the kitchen with Food, the bar with Drinks — with Dishes
+// (Drinks) and Ingredients, each Out · Low · OK, and Count now. A tap opens a page over the tab. The team counts by hand;
+// when a count makes something Low or Out, the owners and managers get a notification. The menu never changes by itself.
+// Crew see it only when a manager ticks "Counts the inventory" (their own switch or their position's).
+// The server decides everything again (api/_lib/inventory.js); this page only draws what it is told.
+const IV_UNIT_WORDS = { lb:'Pounds (lb)', oz:'Ounces (oz)', kg:'Kilos (kg)', g:'Grams (g)', gal:'Gallons', qt:'Quarts', l:'Liters', ml:'Milliliters',
+  each:'Pieces', dozen:'Dozens', case:'Cases', box:'Boxes', bag:'Bags', bunch:'Bunches', pack:'Packs', jar:'Jars', bottle:'Bottles',
+  can:'Cans', keg:'Kegs', tray:'Trays', portion:'Portions' };
+const IV_DISH_UNIT_WORDS = { portion:'Portions', each:'Pieces', tray:'Trays', bottle:'Bottles', can:'Cans', keg:'Kegs' };
+const IV_SHORT = { lb:'lb', oz:'oz', kg:'kg', g:'g', gal:'gal', qt:'qt', l:'l', ml:'ml', each:'pcs', dozen:'doz', case:'cases', box:'boxes', bag:'bags',
+  bunch:'bunch', pack:'packs', jar:'jars', bottle:'btl', can:'cans', keg:'kegs', tray:'trays', portion:'ready' };
+const IV_STATE_WORD = { out:'Out', low:'Low', ok:'OK', new:'Not counted', none:'Not counted' };
+const IV_RANK = { out:0, low:1, new:2, none:2, ok:3 };
+const IV_CHEV = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+const IV_GLASS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>';
+function ivIdle(){
+  return { rid:null, sum:null, sumAt:0, loading:false, error:null, notReady:false, denied:false, tz:null,
+    page:null, stack:[], st:null, side:'kitchen', tab:'dishes', data:null, dataErr:null, gen:0, itemId:null, dishId:null,
+    fi:{ q:'', status:'all', place:'', sort:'place', show:'all' }, fd:{ q:'', status:'all', sort:'part', show:'menu' } };
+}
+let IV = ivIdle();
+
+// ── small helpers ──
+function ivCan(){ return !!RESTAURANT && (levelHere() >= 2 || RESTAURANT.canCount === true); }
+function ivFmt(n){ return n === null || n === undefined ? '' : String(Math.round(Number(n) * 100) / 100); }
+function ivAmt(q, unit){
+  if(q === null || q === undefined) return '';
+  const plural = Number(q) !== 1 && ['each','lb','oz','kg','g','gal','qt','l','ml'].indexOf(unit) < 0;
+  const u = unit === 'each' ? '' : unit === 'dozen' ? 'dozen' : unit + (plural ? (unit === 'box' || unit === 'bunch' ? 'es' : 's') : '');
+  return (ivFmt(q) + (u ? ' ' + u : '')).trim();
+}
+// a number typed by a person: null when empty, undefined when it is not 0 … 100,000 (a comma is fine)
+function ivQty(v){
+  const s = String(v === null || v === undefined ? '' : v).trim();
+  if(!s) return null;
+  const n = Number(s.replace(',', '.'));
+  if(!isFinite(n) || n < 0 || n > 100000) return undefined;
+  return Math.round(n * 100) / 100;
+}
+function ivWhen(iso){
+  if(!iso) return '';
+  const tz = IV.tz || 'America/New_York';
+  try{
+    const day = x => new Intl.DateTimeFormat('en-CA', { timeZone:tz, year:'numeric', month:'2-digit', day:'2-digit' }).format(x);
+    const d = new Date(iso), t = new Intl.DateTimeFormat('en-US', { timeZone:tz, hour:'numeric', minute:'2-digit' }).format(d);
+    const w = day(d) === day(new Date()) ? 'Today' : day(d) === day(new Date(Date.now() - 864e5)) ? 'Yesterday'
+      : new Intl.DateTimeFormat('en-US', { timeZone:tz, weekday:'short', month:'short', day:'numeric' }).format(d);
+    return w + ' · ' + t;
+  }catch(e){ return ''; }
+}
+function ivTag(s, d){
+  const w = d && s === 'none' && !d.itemIds.length && !d.stock ? 'Not tracked' : IV_STATE_WORD[s] || s;
+  return '<span class="iv-tag '+esc(s)+'">'+w+'</span>';
+}
+function ivBarHtml(q, keep, warn, s){
+  if(q === null || q === undefined) return '<span class="iv-bar"></span>';
+  const top = keep || (warn ? warn * 2 : 0) || (q > 0 ? q : 1);
+  const w = Math.max(q > 0 ? 5 : 2, Math.min(100, Math.round(q / top * 100)));
+  return '<span class="iv-bar"><i class="'+esc(s)+'" style="width:'+w+'%"></i></span>';
+}
+function ivDish(id){ const D = IV.data; return D ? D.dishes.find(x => x.id === (id === undefined ? IV.dishId : id)) || null : null; }
+function ivItem(id){ const D = IV.data; return D ? D.items.find(x => x.id === id) || null : null; }
+function ivDishName(id){ const d = ivDish(id); if(d) return d.name; const r = rowFor(id); return r ? r.name : ''; }
+function ivThumb(d, w){
+  const row = rowFor(d.id), file = d.image || (row && (row.image || row.image_open)) || '';
+  const emoji = (row && row.emoji) || (IV.side === 'bar' ? '🍸' : '🍽️');
+  if(!file) return '<span class="iv-th" aria-hidden="true">'+esc(emoji)+'</span>';
+  const src = typeof hfImgSrc === 'function' ? hfImgSrc(file, w || 50) : file;
+  return '<span class="iv-th" aria-hidden="true"><img src="'+esc(src)+'" data-orig="'+esc(file)+'" data-emoji="'+esc(emoji)+'" alt="" loading="lazy" decoding="async" onerror="ivImgBad(this)"></span>';
+}
+function ivImgBad(img){
+  if(typeof hfImgBack === 'function' && hfImgBack(img)) return;          // the original file, once
+  const box = img.parentNode; if(box) box.textContent = img.getAttribute('data-emoji') || '🍽️';
+}
+function ivPlaces(){
+  const D = IV.data, out = (D && D.places ? D.places.slice() : []);
+  if(D) D.items.forEach(i => { if(i.place && out.indexOf(i.place) < 0) out.push(i.place); });
+  return out;
+}
+function ivSideNow(){ const G = menuGroups(DISHES_ROWS || []); return MG_SIDE === 'drinks' && G.drinks.length ? 'bar' : 'kitchen'; }
+function ivDishWord(n, bar){ return bar === undefined ? (IV.side === 'bar' ? (n === 1 ? 'drink' : 'drinks') : (n === 1 ? 'dish' : 'dishes')) : bar ? (n === 1 ? 'drink' : 'drinks') : (n === 1 ? 'dish' : 'dishes'); }
+
+// ── the card (Menu tab, between Food | Drinks and the carousel) ──
+async function ivSummaryLoad(force){
+  if(!ivCan()) return;
+  const rid = RESTAURANT.id;
+  if(IV.rid !== rid){ ivClose(); IV = ivIdle(); IV.rid = rid; }
+  if(IV.loading) return;
+  if(!force && IV.sum && Date.now() - IV.sumAt < 30000) return;
+  IV.loading = true; IV.error = null;
+  try{
+    const d = await rvApi({ action:'staff_inv_summary' });
+    if(IV.rid !== rid) return;
+    IV.sum = d; IV.sumAt = Date.now(); IV.notReady = false; IV.denied = false;
+    if(d.timezone) IV.tz = d.timezone;
+  }catch(e){
+    if(IV.rid !== rid) return;
+    if(e.status === 409 && e.data && e.data.reason === 'migration') IV.notReady = true;
+    else if(e.status === 403) IV.denied = true;
+    else if(e.status !== 401) IV.error = e.message;
+  }
+  IV.loading = false;
+  ivPaintCard();
+}
+function ivPaintCard(){
+  if(TAB !== 'menu' || !RESTAURANT || !DISHES_LOADED) return;
+  if(levelHere() < 2){ render(); return; }                       // crew: the Menu tab is this card (and Food | Drinks)
+  const G = menuGroups(DISHES_ROWS || []), html = ivCardHtml(MG_SIDE === 'drinks' && G.drinks.length ? 'drinks' : 'food');
+  const el = document.getElementById('iv-card');
+  if(el){ if(html) el.outerHTML = html; else el.remove(); return; }
+  const s = document.querySelector('.mg-side');
+  if(s && html) s.insertAdjacentHTML('afterend', html);
+}
+function ivTiles(c, tab){
+  const t = (k, w) => '<button type="button" class="iv-tile '+k+(c[k] ? '' : ' zero')+'" onclick="ivOpenList(\''+tab+'\',\''+k+'\')" aria-label="'+c[k]+' '+w+'"><b>'+c[k]+'</b><span>'+w+'</span></button>';
+  return '<div class="iv-tiles">'+t('out','Out')+t('low','Low')+t('ok','OK')+'</div>';
+}
+function ivCardHtml(mgside){
+  if(!ivCan() || IV.denied) return '';
+  const bar = mgside === 'drinks', side = bar ? 'bar' : 'kitchen', hid = String(MG_Q || '').trim() ? ' hidden' : '';
+  const T = '<div class="iv-head"><span class="iv-t">'+(bar ? 'Bar inventory' : 'Kitchen inventory')+'</span>';
+  if(IV.notReady){
+    return levelHere() >= 4 ? '<div class="iv-card" id="iv-card"'+hid+'>'+T+'</div><div class="iv-note">Inventory turns on once <b>migration 55</b> is run in Supabase (SQL Editor).</div></div>' : '';
+  }
+  const S = IV.rid === RESTAURANT.id && IV.sum ? IV.sum[side] : null;
+  if(!S){
+    return IV.error
+      ? '<div class="iv-card" id="iv-card"'+hid+'>'+T+'</div><div class="iv-err">'+esc(IV.error)+'</div><button type="button" class="iv-btn2 iv-wide" onclick="ivSummaryLoad(true)">Try again</button></div>'
+      : '<div class="iv-card iv-skel" id="iv-card"'+hid+' aria-busy="true" aria-label="Loading the inventory"></div>';
+  }
+  const di = S.dishes, it = S.items, nd = di.out + di.low + di.ok + di.none, ni = S.itemCount || 0;
+  let h = '<div class="iv-card" id="iv-card"'+hid+'>' + T + '<button type="button" class="iv-all" onclick="ivOpenList()">See all ›</button></div>';
+  if(!ni){
+    h += '<div class="iv-empty">Nothing in the '+(bar ? 'bar' : 'kitchen')+' inventory yet.'
+      + (IV.sum.canEdit ? ' Add what you keep, and open a '+(bar ? 'drink' : 'dish')+' to choose what it’s made with.' : '')+'</div>'
+      + (IV.sum.canEdit ? '<button type="button" class="iv-count iv-wide" onclick="ivOpenList(\'items\');ivGo(\'item\',{})">+ Add an ingredient</button>' : '');
+    return h + '</div>';
+  }
+  h += '<div class="iv-k">'+(bar ? 'Drinks' : 'Dishes')+' <small>'+nd+'</small></div>' + ivTiles(di, 'dishes')
+     + (di.none ? '<div class="iv-more">'+di.none+' not counted yet</div>' : '')
+     + '<div class="iv-k">Ingredients <small>'+ni+'</small></div>' + ivTiles(it, 'items')
+     + (it.new ? '<div class="iv-more">'+it.new+' not counted yet</div>' : '')
+     + '<div class="iv-last">'+(S.last ? 'Last count: <b>'+esc(ivWhen(S.last.at))+'</b>'+(S.last.by ? ' · '+esc(S.last.by) : '') : 'Nothing counted yet. Tap <b>Count now</b> to start.')+'</div>';
+  // the other side, when something there is out or low
+  const O = IV.sum[bar ? 'kitchen' : 'bar'], oo = O ? O.items.out : 0, ol = O ? O.items.low : 0;
+  if((oo || ol) && (DISHES_ROWS || []).some(d => isDrinkRow(d) === !bar)){
+    h += '<button type="button" class="iv-other" onclick="mgSide(\''+(bar ? 'food' : 'drinks')+'\')">'+(bar ? 'The kitchen' : 'The bar')+': '
+       + [oo ? '<b class="out">'+oo+' out</b>' : '', ol ? '<b class="low">'+ol+' low</b>' : ''].filter(Boolean).join(' · ')+' ›</button>';
+  }
+  return h + '<button type="button" class="iv-count iv-wide" onclick="ivOpen(\'count\')">Count now</button></div>';
+}
+
+// ── the pages (over the tab; back goes one page back, then to the Menu) ──
+function ivOpenList(tab, status){
+  if(tab) IV.tab = tab;
+  const f = IV.tab === 'items' ? IV.fi : IV.fd;
+  f.status = status || 'all'; f.q = '';
+  ivOpen('list');
+}
+function ivOpen(page){
+  if(!ivCan()) return;
+  const side = ivSideNow();
+  if(side !== IV.side){ IV.fi.place = ''; }
+  IV.side = side; IV.stack = []; IV.page = page; IV.st = page === 'count' ? null : {}; IV.data = null; IV.dataErr = null;
+  ivPaintPage(true);
+  ivLoad();
+}
+async function ivLoad(){
+  if(!IV.page || !RESTAURANT) return;
+  const rid = RESTAURANT.id, side = IV.side, gen = ++IV.gen;
+  IV.dataErr = null;
+  try{
+    const d = await rvApi({ action:'staff_inv_get', side });
+    if(gen !== IV.gen || rid !== RESTAURANT.id || side !== IV.side) return;
+    IV.data = d; if(d.timezone) IV.tz = d.timezone;
+  }catch(e){
+    if(gen !== IV.gen) return;
+    IV.dataErr = e.status === 409 && e.data && e.data.reason === 'migration' ? 'Inventory is not set up yet: migration 55 has not been run.' : e.message;
+  }
+  if(IV.page === 'count' && IV.data && !IV.st) IV.st = ivCountSt();
+  ivPaintPage();
+}
+function ivClose(){
+  IV.page = null; IV.stack = []; IV.st = null;
+  const el = document.getElementById('iv-page'); if(el) el.remove();
+  if(!document.getElementById('rw-page')) document.body.classList.remove('rw-locked');
+}
+function ivGo(page, o){
+  o = o || {};
+  const b = document.querySelector('#iv-page .rw-pbody');
+  IV.stack.push({ page:IV.page, itemId:IV.itemId, dishId:IV.dishId, st:IV.st, scroll: b ? b.scrollTop : 0 });
+  if(page === 'item') IV.itemId = o.itemId || null;
+  if(page === 'dish') IV.dishId = o.dishId;
+  const st = ivStFor(page, o);
+  IV.page = page; IV.st = st;
+  ivPaintPage(true);
+}
+function ivBack(){
+  if(!IV.page) return;
+  if(IV.page === 'count' && IV.st && ivCountN() > 0 && !IV.st.leave){ IV.st.leave = true; ivPaintPage(true); return; }
+  const prev = IV.stack.pop();
+  if(!prev || !prev.page){ ivClose(); ivPaintCard(); return; }
+  IV.page = prev.page; IV.itemId = prev.itemId; IV.dishId = prev.dishId; IV.st = prev.st;
+  ivPaintPage(true, prev.scroll);
+}
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && IV.page && !e.defaultPrevented) ivBack(); });
+function ivStFor(page, o){
+  const D = IV.data;
+  if(page === 'item'){
+    const it = o.itemId ? ivItem(o.itemId) : null;
+    const draft = it
+      ? { id:it.id, name:it.name, place:it.place || '', unit:it.unit, keep:ivFmt(it.keep), warn:ivFmt(it.warn), dishIds:it.dishIds.slice() }
+      : { id:null, name:o.name || '', place: IV.fi.place && IV.fi.place !== '—' ? IV.fi.place : '', unit: IV.side === 'bar' ? 'bottle' : 'lb', keep:'', warn:'', dishIds:(o.dishIds || []).slice() };
+    return { draft, newPlace:false, err:null, busy:false };
+  }
+  if(page === 'dish') return ivDishSt(ivDish(o.dishId));
+  if(page === 'pick'){
+    const sel = o.mode === 'links' ? ((ivDish() || {}).itemIds || []).slice() : (IV.st && IV.st.draft ? IV.st.draft.dishIds.slice() : []);
+    return { mode:o.mode, sel, first:sel.slice(), q:'', err:null, busy:false };
+  }
+  if(page === 'count') return D ? ivCountSt() : null;
+  return {};
+}
+function ivBackWord(){
+  const p = IV.stack[IV.stack.length - 1];
+  if(!p || !p.page) return 'Menu';
+  if(p.page === 'list') return 'Inventory';
+  if(p.page === 'count') return 'Count now';
+  if(p.page === 'dish') return ivDishName(p.dishId) || 'Back';
+  if(p.page === 'item') return (p.st && p.st.draft && p.st.draft.name) || 'Ingredient';
+  return 'Back';
+}
+function ivPaintPage(top, scrollTo){
+  let el = document.getElementById('iv-page');
+  if(!IV.page){ if(el) el.remove(); if(!document.getElementById('rw-page')) document.body.classList.remove('rw-locked'); return; }
+  const old = el && el.querySelector('.rw-pbody'), keep = scrollTo !== undefined ? scrollTo : old && !top ? old.scrollTop : 0;
+  if(!el){
+    el = document.createElement('div'); el.id = 'iv-page'; el.className = 'rw-page iv-page';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Inventory');
+    document.body.appendChild(el);
+  }
+  document.body.classList.add('rw-locked');
+  const a = document.activeElement, fid = a && el.contains(a) && a.id && a.tagName === 'INPUT' ? a.id : null;
+  let sel = null; try{ if(fid) sel = [a.selectionStart, a.selectionEnd]; }catch(e){}
+  el.innerHTML = IV.page === 'list' ? ivListHtml() : IV.page === 'item' ? ivItemHtml() : IV.page === 'dish' ? ivDishHtml()
+               : IV.page === 'pick' ? ivPickHtml() : IV.page === 'count' ? ivCountHtml() : '';
+  const b = el.querySelector('.rw-pbody'); if(b) b.scrollTop = keep;
+  if(fid){ const f = document.getElementById(fid); if(f){ f.focus(); try{ if(sel) f.setSelectionRange(sel[0], sel[1]); }catch(e){} } }
+}
+function ivTop(title, extra){
+  return '<div class="iv-ptop"><button type="button" class="iv-back" onclick="ivBack()">'+IV_CHEV+esc(ivBackWord())+'</button>'
+    + '<div class="iv-ptitle"><span>'+esc(title)+'</span><small>'+(IV.side === 'bar' ? 'Bar' : 'Kitchen')+'</small></div>'+(extra || '')+'</div>';
+}
+function ivWait(){
+  return IV.dataErr ? '<div class="iv-err">'+esc(IV.dataErr)+'</div><button type="button" class="iv-btn2 iv-wide" onclick="ivLoad()">Try again</button>'
+                    : '<div class="m-skel" style="margin-top:.8rem"></div><div class="m-skel"></div><div class="m-skel"></div>';
+}
+function ivSearch(id, ph, value, fn){
+  return '<label class="iv-search">'+IV_GLASS+'<input id="'+id+'" type="search" autocomplete="off" enterkeyhint="search" placeholder="'+esc(ph)+'" value="'+esc(value || '')+'" oninput="'+fn+'(this.value)"></label>';
+}
+
+// ── 1 · the lists: Dishes (Drinks) · Ingredients, with the filters ──
+function ivListHtml(){
+  const bar = IV.side === 'bar', items = IV.tab === 'items', f = items ? IV.fi : IV.fd;
+  const seg = '<div class="iv-seg" role="tablist">'
+    + '<button type="button" role="tab" class="'+(items ? '' : 'on')+'" aria-selected="'+!items+'" onclick="ivTab(\'dishes\')">'+(bar ? 'Drinks' : 'Dishes')+'</button>'
+    + '<button type="button" role="tab" class="'+(items ? 'on' : '')+'" aria-selected="'+items+'" onclick="ivTab(\'items\')">Ingredients</button></div>';
+  let h = ivTop('Inventory', seg + ivSearch('iv-q', items ? 'Find an ingredient' : bar ? 'Find a drink' : 'Find a dish', f.q, 'ivQ')) + '<div class="rw-pbody">';
+  if(!IV.data) return h + ivWait() + '</div>';
+  h += '<div id="iv-chips">'+ivChipsHtml()+'</div>' + ivSortRowHtml() + '<div id="iv-results">'+ivResultsHtml()+'</div></div>';
+  return h + '<div class="rw-pfoot iv-pfoot">'
+    + (items && IV.data.canEdit ? '<button type="button" class="m-btn quiet" onclick="ivGo(\'item\',{})">+ New ingredient</button>' : '')
+    + '<button type="button" class="m-save" onclick="ivGo(\'count\')">Count now</button></div>';
+}
+function ivTab(t){ if(IV.tab === t) return; IV.tab = t; ivPaintPage(true); }
+function ivRepaintList(){
+  const c = document.getElementById('iv-chips'), r = document.getElementById('iv-results');
+  if(c) c.innerHTML = ivChipsHtml();
+  if(r) r.innerHTML = ivResultsHtml();
+}
+function ivQ(v){ (IV.tab === 'items' ? IV.fi : IV.fd).q = v; ivRepaintList(); }
+function ivStatus(k){ (IV.tab === 'items' ? IV.fi : IV.fd).status = k; ivRepaintList(); }
+function ivPlace(p){ IV.fi.place = IV.fi.place === p ? '' : p; ivRepaintList(); }
+function ivSort(v){ (IV.tab === 'items' ? IV.fi : IV.fd).sort = v; ivRepaintList(); }
+function ivShow(v){ (IV.tab === 'items' ? IV.fi : IV.fd).show = v; ivRepaintList(); }
+function ivItemsMatch(skip){
+  const f = IV.fi, q = mgNorm(f.q).trim();
+  return IV.data.items.filter(i =>
+    (!q || mgNorm(i.name).indexOf(q) >= 0)
+    && (skip === 'status' || f.status === 'all' || i.state === f.status)
+    && (skip === 'place' || !f.place || (f.place === '—' ? !i.place : i.place === f.place))
+    && (f.show === 'all' || (f.show === 'used' ? i.dishIds.length > 0 : f.show === 'unused' ? !i.dishIds.length : f.show === 'menu' ? i.fromMenu : !i.fromMenu)));
+}
+function ivDishesMatch(skip){
+  const f = IV.fd, q = mgNorm(f.q).trim();
+  return IV.data.dishes.filter(d =>
+    (!q || mgNorm(d.name).indexOf(q) >= 0)
+    && (skip === 'status' || f.status === 'all' || d.state === f.status)
+    && (f.show === 'all' || (!d.hidden && (f.show === 'menu' || (f.show === 'portions' ? !!d.stock : !d.itemIds.length && !d.stock)))));
+}
+function ivChipsHtml(){
+  const items = IV.tab === 'items', f = items ? IV.fi : IV.fd, base = items ? ivItemsMatch('status') : ivDishesMatch('status');
+  const n = k => k === 'all' ? base.length : base.filter(x => x.state === k).length;
+  const chip = (k, w) => '<button type="button" class="iv-chip '+k+(f.status === k ? ' on' : '')+'" aria-pressed="'+(f.status === k)+'" onclick="ivStatus(\''+k+'\')">'+w+' '+n(k)+'</button>';
+  let h = '<div class="iv-chips scroll" aria-label="Status">'+chip('all', 'All')+chip('out', 'Out')+chip('low', 'Low')+chip('ok', 'OK')+chip(items ? 'new' : 'none', 'Not counted')+'</div>';
+  if(items){
+    const bp = ivItemsMatch('place'), pn = p => bp.filter(i => p === '—' ? !i.place : i.place === p).length;
+    const pc = (p, w, c) => '<button type="button" class="iv-chip'+(f.place === p ? ' on' : '')+'" aria-pressed="'+(f.place === p)+'" onclick="ivPlace(\''+esc(p).replace(/'/g, '&#39;')+'\')">'+esc(w)+' '+c+'</button>';
+    h += '<div class="iv-chips scroll" aria-label="Where it’s kept">'
+      + '<button type="button" class="iv-chip'+(f.place ? '' : ' on')+'" aria-pressed="'+!f.place+'" onclick="ivPlace(\'\')">Everywhere '+bp.length+'</button>'
+      + ivPlaces().map(p => pc(p, p, pn(p))).join('') + (pn('—') || f.place === '—' ? pc('—', 'No place', pn('—')) : '') + '</div>';
+  }
+  return h;
+}
+function ivSortRowHtml(){
+  const items = IV.tab === 'items', f = items ? IV.fi : IV.fd, bar = IV.side === 'bar';
+  const opt = (list, cur) => list.map(o => '<option value="'+o[0]+'"'+(cur === o[0] ? ' selected' : '')+'>'+o[1]+'</option>').join('');
+  const sorts = items ? [['place', 'Where it’s kept'], ['az', 'Name A–Z'], ['za', 'Name Z–A'], ['urgent', 'Most urgent first'], ['old', 'Counted longest ago'], ['added', 'Newest added']]
+                      : [['part', 'Part of the menu'], ['az', 'Name A–Z'], ['za', 'Name Z–A'], ['urgent', 'Most urgent first']];
+  const shows = items ? [['all', 'Every ingredient'], ['used', 'Used in a '+(bar ? 'drink' : 'dish')], ['unused', 'Not in any '+(bar ? 'drink' : 'dish')], ['menu', 'Filled from the menu'], ['hand', 'Added by hand']]
+                      : [['menu', 'On the menu'], ['portions', 'Counted by portions'], ['empty', 'Made with nothing yet'], ['all', 'Hidden ones too']];
+  return '<div class="iv-sortrow"><label class="iv-sel"><span>Sort</span><select id="iv-sort" onchange="ivSort(this.value)">'+opt(sorts, f.sort)+'</select></label>'
+    + '<label class="iv-sel"><span>Show</span><select id="iv-show" onchange="ivShow(this.value)">'+opt(shows, f.show)+'</select></label></div>';
+}
+const ivLetter = s => { const c = mgNorm(s).trim().charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
+const ivByName = (a, b) => a.name.localeCompare(b.name, 'en', { sensitivity:'base' });
+function ivFill(x){ return x.qty === null || x.qty === undefined ? 9 : x.keep ? x.qty / x.keep : (x.qty > 0 ? 1 : 0); }
+function ivGroupsBy(list, keyOf, order){
+  const map = {}, keys = [];
+  list.forEach(x => { const k = keyOf(x); if(!map[k]){ map[k] = []; keys.push(k); } map[k].push(x); });
+  if(order) keys.sort((a, b) => order(a) - order(b));
+  return keys.map(k => ({ label:k, list:map[k] }));
+}
+function ivStateGroups(list, dish){
+  const s = list.slice().sort((a, b) => IV_RANK[a.state] - IV_RANK[b.state] || ivFill(a) - ivFill(b) || ivByName(a, b));
+  return ivGroupsBy(s, x => IV_STATE_WORD[x.state], k => ['Out', 'Low', 'Not counted', 'OK'].indexOf(k));
+}
+function ivResultsHtml(){
+  const items = IV.tab === 'items', f = items ? IV.fi : IV.fd;
+  const list = items ? ivItemsMatch() : ivDishesMatch();
+  if(!list.length){
+    const any = items ? IV.data.items.length : IV.data.dishes.length;
+    return '<div class="iv-empty">'+(!any ? (items ? 'No ingredients yet.' + (IV.data.canEdit ? ' Tap <b>+ New ingredient</b>.' : '') : 'No '+ivDishWord(2)+' on this side of the menu.')
+      : f.q.trim() ? 'Nothing called “'+esc(f.q.trim())+'” with these filters.' : 'Nothing with these filters.')+'</div>';
+  }
+  let groups;
+  if(f.sort === 'az' || f.sort === 'za'){
+    const s = list.slice().sort(ivByName); if(f.sort === 'za') s.reverse();
+    groups = ivGroupsBy(s, x => ivLetter(x.name));
+  } else if(f.sort === 'urgent') groups = ivStateGroups(list);
+  else if(items && f.sort === 'old'){
+    const s = list.slice().sort((a, b) => (a.countedAt ? 1 : 0) - (b.countedAt ? 1 : 0) || String(a.countedAt || '').localeCompare(String(b.countedAt || '')) || ivByName(a, b));
+    groups = ivGroupsBy(s, x => x.countedAt ? 'Counted · oldest first' : 'Never counted');
+  } else if(items && f.sort === 'added'){
+    groups = [{ label:null, list:list.slice().sort((a, b) => String(b.addedAt || '').localeCompare(String(a.addedAt || '')) || b.id - a.id) }];
+  } else if(items){
+    const P = ivPlaces();
+    groups = ivGroupsBy(list.slice().sort(ivByName), x => x.place || 'No place yet', k => { const i = P.indexOf(k); return i < 0 ? 999 : i; });
+  } else {
+    const at = ivParts();
+    groups = ivGroupsBy(list.slice().sort(ivPartCmp(at)), x => (at[x.id] || {}).label || 'Other');
+  }
+  const row = items ? (x => ivItemRow(x, { place: f.sort !== 'place' })) : ivDishRow;
+  return groups.map(g => (g.label ? '<div class="iv-grp">'+esc(g.label)+' <small>'+g.list.length+'</small></div>' : '<div style="height:.5rem"></div>')
+    + '<div class="iv-list">'+g.list.map(row).join('')+'</div>').join('');
+}
+// a dish's part of the menu (Appetizers, Entrées…) and its place there, as the Manager's lists show them
+function ivParts(){
+  const G = menuGroups(DISHES_ROWS || []), at = {};
+  (IV.side === 'bar' ? G.drinks : G.food).forEach((g, gi) => g.list.forEach((d, di) => { if(!at[d.id]) at[d.id] = { label:g.label, gi, di }; }));
+  return at;
+}
+function ivPartCmp(at){
+  const g = x => at[x.id] ? at[x.id].gi : 999, d = x => at[x.id] ? at[x.id].di : 0;
+  return (a, b) => g(a) - g(b) || d(a) - d(b) || ivByName(a, b);
+}
+function ivUsedHtml(ids){
+  const names = ids.map(id => ivDishName(id)).filter(Boolean).sort((a, b) => a.localeCompare(b));
+  if(!names.length) return '<span class="iv-used">Not in any '+ivDishWord(1)+' yet</span>';
+  return '<span class="iv-used">Used in <b>'+esc(names.slice(0, 3).join(', '))+'</b>'+(names.length > 3 ? ' +'+(names.length - 3) : '')+'</span>';
+}
+function ivItemMeta(i, place){
+  const bits = i.qty === null ? ['Not counted yet'] : ['<b>'+esc(ivAmt(i.qty, i.unit))+'</b>'];
+  if(i.keep !== null) bits.push('keep '+esc(ivFmt(i.keep)));
+  if(i.warn !== null) bits.push('warn at '+esc(ivFmt(i.warn)));
+  if(i.qty === null && i.keep === null) bits.push('in '+esc((IV_UNIT_WORDS[i.unit] || i.unit).toLowerCase()));
+  if(place && i.place) bits.push(esc(i.place));
+  return bits.join(' · ');
+}
+function ivItemRow(i, o){
+  o = o || {};
+  return '<button type="button" class="iv-row" onclick="ivGo(\'item\',{itemId:'+i.id+'})"><span class="iv-name">'+esc(i.name)+'</span>'+(i.state === 'new' ? '' : ivTag(i.state))
+    + ivBarHtml(i.qty, i.keep, i.warn, i.state) + '<span class="iv-meta">'+ivItemMeta(i, o.place)+'</span>' + (o.noUsed ? '' : ivUsedHtml(i.dishIds)) + '</button>';
+}
+function ivWhy(d){
+  const s = d.stock;
+  const ready = s ? (s.qty === null ? 'Not counted yet' : esc(ivAmt(s.qty, s.unit))+' ready') + (s.keep !== null ? ' · keep '+esc(ivFmt(s.keep)) : '') : '';
+  if((d.state === 'out' || d.state === 'low') && d.why.length){
+    const w = d.why[0], more = d.why.length > 1 ? ' · +'+(d.why.length - 1)+' more' : '';
+    const t = w.kind === 'portions' ? (w.state === 'out' ? 'None ready' : esc(ivAmt(w.qty, w.unit))+' ready') + (s && s.keep !== null ? ' · keep '+esc(ivFmt(s.keep)) : '')
+            : esc(w.name)+' is '+(w.state === 'out' ? 'out' : 'low ('+esc(ivAmt(w.qty, w.unit))+')');
+    return '<span class="iv-why'+(d.state === 'low' ? ' low' : '')+'">'+t+more+'</span>';
+  }
+  if(s) return ready;
+  if(d.state === 'ok') return 'All its ingredients are in';
+  const n = d.itemIds.length;
+  return n ? (n === 1 ? 'Its ingredient isn’t counted yet' : 'Its '+n+' ingredients aren’t counted yet') : 'Made with nothing yet';
+}
+function ivDishRow(d){
+  return '<button type="button" class="iv-drow" onclick="ivGo(\'dish\',{dishId:'+d.id+'})">'+ivThumb(d, 50)
+    + '<span class="iv-name">'+esc(d.name)+(d.hidden ? '<span class="iv-hid">Hidden</span>' : '')+'</span>'
+    + '<span class="iv-meta">'+ivWhy(d)+'</span>'+(d.state === 'none' ? '' : ivTag(d.state, d))+'</button>';
+}
+
+// ── 2 · one ingredient (managers change it; crew read it) ──
+function ivItemHtml(){
+  const D = IV.data, st = IV.st, dr = st && st.draft;
+  if(!D || !dr) return ivTop('Ingredient') + '<div class="rw-pbody">'+ivWait()+'</div>';
+  const it = dr.id ? ivItem(dr.id) : null;
+  if(dr.id && !it) return ivTop('Ingredient') + '<div class="rw-pbody"><div class="iv-empty">That ingredient is not there any more.</div></div>';
+  const last = it && it.qty !== null ? '<div class="iv-note">Last count: <b>'+esc(ivAmt(it.qty, it.unit))+'</b> · '+esc(ivWhen(it.countedAt))+(it.countedBy ? ' · '+esc(it.countedBy) : '')+'</div>' : '';
+  if(!D.canEdit){
+    const ro = (k, v) => '<dt>'+k+'</dt><dd>'+v+'</dd>';
+    return ivTop(it.name) + '<div class="rw-pbody"><div class="iv-dh" style="margin:.4rem 0 .6rem"><h2 class="iv-h">'+esc(it.name)+'</h2>'+ivTag(it.state)+'</div>'
+      + '<div class="iv-box"><dl class="iv-ro" style="margin:0">'+ro('Kept in', esc(it.place || '—'))+ro('Counted in', esc(IV_UNIT_WORDS[it.unit] || it.unit))
+      + ro('Keep in stock', esc(ivAmt(it.keep, it.unit) || '—'))+ro('Warn me at', esc(ivAmt(it.warn, it.unit) || '—'))+'</dl></div>' + last
+      + '<div class="iv-grp">Used in <small>'+it.dishIds.length+'</small></div>'
+      + (it.dishIds.length ? '<div class="iv-list">'+it.dishIds.map(id => ivDish(id)).filter(Boolean).sort(ivByName).map(ivDishRow).join('')+'</div>' : '<div class="iv-note">Not in any '+ivDishWord(1)+' yet.</div>')
+      + '<div class="iv-note">Only a manager can change an ingredient. You can count it: <b>Count now</b>.</div></div>';
+  }
+  const places = ivPlaces(); if(dr.place && !st.newPlace && places.indexOf(dr.place) < 0) places.push(dr.place);
+  const unitOpts = Object.keys(IV_UNIT_WORDS).filter(u => (D.units || []).indexOf(u) >= 0 || !D.units).map(u => '<option value="'+u+'"'+(dr.unit === u ? ' selected' : '')+'>'+IV_UNIT_WORDS[u]+'</option>').join('');
+  const unit = IV_SHORT[dr.unit] || dr.unit;
+  let h = ivTop(dr.id ? 'Ingredient' : 'New ingredient') + '<div class="rw-pbody" style="padding-top:.9rem">';
+  if(it) h += '<div class="iv-dh" style="margin:0 0 .5rem"><span class="iv-meta">'+ivItemMeta(it)+'</span>'+ivTag(it.state)+'</div>';
+  h += '<label class="iv-lab" for="iv-name">Name</label><input class="iv-in" id="iv-name" maxlength="60" autocomplete="off" value="'+esc(dr.name)+'" placeholder="'+(IV.side === 'bar' ? 'Limes, Havana Club, Corona…' : 'Skirt steak, Rice, Limes…')+'" oninput="IV.st.draft.name=this.value">'
+    + '<span class="iv-lab">Where it’s kept</span><div class="iv-chips">'
+    + places.map(p => '<button type="button" class="iv-chip'+(dr.place === p && !st.newPlace ? ' on' : '')+'" onclick="ivDraftPlace(this.textContent)">'+esc(p)+'</button>').join('')
+    + '<button type="button" class="iv-chip'+(st.newPlace ? ' on' : '')+'" onclick="ivDraftNewPlace()">+ New place</button></div>'
+    + (st.newPlace ? '<input class="iv-in" id="iv-place" maxlength="40" autocomplete="off" placeholder="Prep station, Office shelf…" value="'+esc(dr.place)+'" oninput="IV.st.draft.place=this.value">' : '')
+    + '<label class="iv-lab" for="iv-unit">Counted in</label><select class="iv-in" id="iv-unit" onchange="ivDraftUnit(this.value)">'+unitOpts+'</select>'
+    + '<div class="iv-2"><div><label class="iv-lab" for="iv-keep">Keep in stock</label><input class="iv-in" id="iv-keep" inputmode="decimal" autocomplete="off" placeholder="'+esc(unit)+'" value="'+esc(dr.keep)+'" oninput="IV.st.draft.keep=this.value"></div>'
+    + '<div><label class="iv-lab" for="iv-warn">Warn me at</label><input class="iv-in" id="iv-warn" inputmode="decimal" autocomplete="off" placeholder="'+esc(unit)+'" value="'+esc(dr.warn)+'" oninput="IV.st.draft.warn=this.value"></div></div>'
+    + '<div class="iv-help">It’s <b>Out</b> when the count is 0, and <b>Low</b> when it’s at “Warn me at” or under. The managers get a notification.</div>'
+    + '<span class="iv-lab">Used in · '+dr.dishIds.length+'</span><div>'
+    + dr.dishIds.map(id => ({ id, name:ivDishName(id) })).filter(x => x.name).sort(ivByName)
+        .map(x => '<button type="button" class="iv-dchip" onclick="ivDraftDishOff('+x.id+')" aria-label="Take '+esc(x.name)+' off">'+esc(x.name)+' <span aria-hidden="true">×</span></button>').join('')
+    + '<button type="button" class="iv-dchip add" onclick="ivGo(\'pick\',{mode:\'dishes\'})">'+(dr.dishIds.length ? '+ Choose '+ivDishWord(2) : '+ Add a '+ivDishWord(1))+'</button></div>'
+    + last + (st.err ? '<div class="iv-err" role="alert">'+esc(st.err)+'</div>' : '')
+    + (dr.id ? '<button type="button" class="iv-remove" onclick="ivItemRemove()">Take it out of the inventory</button>' : '')
+    + '</div><div class="rw-pfoot iv-pfoot"><button type="button" class="m-btn quiet" onclick="ivBack()">Cancel</button>'
+    + '<button type="button" class="m-save" id="iv-item-save" onclick="ivItemSave()"'+(st.busy ? ' disabled' : '')+'>'+(st.busy ? 'Saving…' : dr.id ? 'Save' : 'Add it')+'</button></div>';
+  return h;
+}
+function ivDraftPlace(p){ const dr = IV.st.draft; IV.st.newPlace = false; dr.place = dr.place === p ? '' : p; ivPaintPage(); }
+function ivDraftNewPlace(){ IV.st.newPlace = !IV.st.newPlace; if(IV.st.newPlace) IV.st.draft.place = ''; ivPaintPage(); const f = document.getElementById('iv-place'); if(f) f.focus(); }
+function ivDraftUnit(u){ IV.st.draft.unit = u; ivPaintPage(); }
+function ivDraftDishOff(id){ const dr = IV.st.draft; dr.dishIds = dr.dishIds.filter(x => x !== id); ivPaintPage(); }
+async function ivItemSave(){
+  const st = IV.st, dr = st.draft;
+  if(st.busy) return;
+  const name = String(dr.name || '').replace(/\s+/g, ' ').trim(), keep = ivQty(dr.keep), warn = ivQty(dr.warn);
+  st.err = !name ? 'Write the ingredient’s name.' : keep === undefined || warn === undefined ? 'Keep in stock and Warn me at: a number from 0 to 100,000.'
+         : keep !== null && warn !== null && warn > keep ? '“Warn me at” can’t be more than “Keep in stock”.' : null;
+  if(st.err){ ivPaintPage(); return; }
+  st.busy = true; ivPaintPage();
+  try{
+    const r = await rvApi({ action:'staff_inv_item_save', id: dr.id || undefined, side: IV.side, name, place: String(dr.place || '').trim(), unit: dr.unit, keep, warn, dishIds: dr.dishIds });
+    showToast(dr.id ? 'Saved.' : 'Added '+name+'.');
+    const prev = IV.stack[IV.stack.length - 1];
+    if(!dr.id && prev && prev.page === 'pick' && prev.st && prev.st.mode === 'links' && prev.st.sel.indexOf(r.id) < 0) prev.st.sel.push(r.id);
+    st.busy = false;
+    ivBack(); ivLoad(); ivSummaryLoad(true);
+  }catch(e){ st.busy = false; st.err = e.message; ivPaintPage(); }
+}
+async function ivItemRemove(){
+  const st = IV.st, it = ivItem(st.draft.id);
+  if(!it || st.busy) return;
+  if(!confirm('Take '+it.name+' out of the inventory?'+(it.dishIds.length ? ' '+it.dishIds.length+' '+ivDishWord(it.dishIds.length)+' stop counting it.' : '')+' Its past counts are kept.')) return;
+  st.busy = true; ivPaintPage();
+  try{
+    await rvApi({ action:'staff_inv_item_remove', id: it.id });
+    showToast('Took '+it.name+' out.');
+    st.busy = false; ivBack(); ivLoad(); ivSummaryLoad(true);
+  }catch(e){ st.busy = false; st.err = e.message; ivPaintPage(); }
+}
+
+// ── 3 · one dish (or drink): what it is made with, and its portions ──
+function ivDishSt(d){
+  const s = d && d.stock;
+  return { sOn:undefined, sUnit: s ? s.unit : 'portion', sKeep: s ? ivFmt(s.keep) : '', sWarn: s ? ivFmt(s.warn) : '', err:null, busy:false };
+}
+function ivDishHtml(){
+  const D = IV.data, d = ivDish(), bar = IV.side === 'bar';
+  if(!D) return ivTop(bar ? 'Drink' : 'Dish') + '<div class="rw-pbody">'+ivWait()+'</div>';
+  if(!d) return ivTop(bar ? 'Drink' : 'Dish') + '<div class="rw-pbody"><div class="iv-empty">That '+ivDishWord(1)+' is not on this menu any more.</div></div>';
+  const row = rowFor(d.id), file = d.image || (row && (row.image || row.image_open)) || '';
+  let h = ivTop(bar ? 'Drink' : 'Dish') + '<div class="rw-pbody">';
+  if(file) h += '<div class="iv-big"><img src="'+esc(typeof hfImgSrc === 'function' ? hfImgSrc(file, 340) : file)+'" data-orig="'+esc(file)+'" alt="" decoding="async" onerror="if(!(typeof hfImgBack===\'function\'&&hfImgBack(this)))this.parentNode.remove()"></div>';
+  h += '<div class="iv-dh" style="margin-top:'+(file ? '.2rem' : '.6rem')+'"><h2 class="iv-h">'+esc(d.name)+(d.hidden ? '<span class="iv-hid">Hidden</span>' : '')+'</h2>'+ivTag(d.state, d)+'</div>';
+  const outs = d.why.filter(w => w.state === 'out'), lows = d.why.filter(w => w.state === 'low');
+  const nm = w => w.kind === 'portions' ? 'its portions' : w.name, list = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  if(outs.length) h += '<div class="iv-alert out" role="status">'+(outs.length === 1 && outs[0].kind === 'portions' ? 'None ready right now: 0 '+esc(ivAmt(0, outs[0].unit).replace(/^0 /, ''))+'.'
+      : 'Can’t be made right now: '+esc(list(outs.map(nm)))+(outs.length === 1 ? ' is' : ' are')+' out.')+'</div>';
+  else if(lows.length) h += '<div class="iv-alert low" role="status">Running low: '+esc(list(lows.map(w => (w.kind === 'portions' ? 'portions' : w.name)+' ('+ivAmt(w.qty, w.unit)+')')))+'.</div>';
+  const its = d.itemIds.map(ivItem).filter(Boolean).sort((a, b) => IV_RANK[a.state] - IV_RANK[b.state] || ivByName(a, b));
+  h += '<div class="iv-grp">Made with <small>'+its.length+'</small></div>'
+    + (its.length ? '<div class="iv-list">'+its.map(i => ivItemRow(i, { noUsed:true })).join('')+'</div>'
+                  : '<div class="iv-note" style="margin-top:0">Nothing yet. Choose what it’s made with, and it shows <b>Out</b> or <b>Low</b> when one of them is.</div>');
+  if(D.canEdit) h += '<button type="button" class="iv-dchip add" style="margin-top:.6rem" onclick="ivGo(\'pick\',{mode:\'links\'})">'+(its.length ? 'Change what it’s made with' : '+ Choose what it’s made with')+'</button>';
+  h += '<div class="iv-grp">Portions ready</div>' + ivStockHtml(d)
+    + '<div class="iv-note">Only Inventory changes: the menu stays as it is. Use <b>Sold out</b> in the '+ivDishWord(1)+' if you want guests to see it.</div></div>';
+  return h;
+}
+function ivStockHtml(d){
+  const s = d.stock, st = IV.st, on = st.sOn !== undefined ? st.sOn : !!s;
+  const last = s && s.qty !== null ? '<div class="iv-help">Last count: <b>'+esc(ivAmt(s.qty, s.unit))+'</b> · '+esc(ivWhen(s.countedAt))+(s.countedBy ? ' · '+esc(s.countedBy) : '')+'</div>' : '';
+  if(!IV.data.canEdit){
+    return '<div class="iv-box">'+(s ? '<b>Counted by '+esc((IV_DISH_UNIT_WORDS[s.unit] || s.unit).toLowerCase())+'</b>'
+      + (s.keep !== null ? ' · keep '+esc(ivFmt(s.keep)) : '')+(s.warn !== null ? ' · warn at '+esc(ivFmt(s.warn)) : '') + last
+      : 'Not counted by portions: it’s made to order.')+'</div>';
+  }
+  let h = '<div class="iv-box"><div class="iv-sw" onclick="ivStockToggle()"><div><b>Count it by portions</b><div class="iv-help" style="margin-top:.15rem">For '+(IV.side === 'bar' ? 'drinks made ahead, like a batch of sangria' : 'dishes made ahead, like flan or empanadas')+'. Off for '+ivDishWord(2)+' made to order.</div></div>'
+    + '<button type="button" class="iv-tog'+(on ? ' on' : '')+'" role="switch" aria-checked="'+on+'" aria-label="Count it by portions"'+(st.busy ? ' disabled' : '')+'></button></div>';
+  if(on){
+    const opts = Object.keys(IV_DISH_UNIT_WORDS).map(u => '<option value="'+u+'"'+(st.sUnit === u ? ' selected' : '')+'>'+IV_DISH_UNIT_WORDS[u]+'</option>').join('');
+    h += '<label class="iv-lab" for="iv-s-unit" style="margin-top:.9rem">Counted in</label><select class="iv-in" id="iv-s-unit" onchange="IV.st.sUnit=this.value">'+opts+'</select>'
+      + '<div class="iv-2"><div><label class="iv-lab" for="iv-s-keep">Keep ready</label><input class="iv-in" id="iv-s-keep" inputmode="decimal" autocomplete="off" value="'+esc(st.sKeep)+'" oninput="IV.st.sKeep=this.value"></div>'
+      + '<div><label class="iv-lab" for="iv-s-warn">Warn me at</label><input class="iv-in" id="iv-s-warn" inputmode="decimal" autocomplete="off" value="'+esc(st.sWarn)+'" oninput="IV.st.sWarn=this.value"></div></div>'
+      + last + (st.err ? '<div class="iv-err" role="alert">'+esc(st.err)+'</div>' : '')
+      + '<button type="button" class="m-save iv-wide" style="margin-top:.8rem" id="iv-s-save" onclick="ivStockSend(true)"'+(st.busy ? ' disabled' : '')+'>'+(st.busy ? 'Saving…' : s ? 'Save' : 'Start counting it')+'</button>';
+  } else if(st.err) h += '<div class="iv-err" role="alert">'+esc(st.err)+'</div>';
+  return h + '</div>';
+}
+async function ivStockToggle(){
+  const d = ivDish(), st = IV.st;
+  if(!d || st.busy) return;
+  const on = st.sOn !== undefined ? st.sOn : !!d.stock;
+  if(!on){ st.sOn = true; st.err = null; ivPaintPage(); return; }
+  if(!d.stock){ st.sOn = false; st.err = null; ivPaintPage(); return; }
+  if(!confirm('Stop counting '+d.name+' by portions? Its past counts are kept.')) return;
+  await ivStockSend(false);
+}
+async function ivStockSend(on){
+  const d = ivDish(), st = IV.st;
+  if(!d || st.busy) return;
+  const keep = ivQty(st.sKeep), warn = ivQty(st.sWarn);
+  if(on){
+    st.err = keep === undefined || warn === undefined ? 'Keep ready and Warn me at: a number from 0 to 100,000.' : keep !== null && warn !== null && warn > keep ? '“Warn me at” can’t be more than “Keep ready”.' : null;
+    if(st.err){ ivPaintPage(); return; }
+  }
+  st.busy = true; st.err = null; ivPaintPage();
+  try{
+    await rvApi(on ? { action:'staff_inv_stock_save', dishId:d.id, on:true, unit:st.sUnit, keep, warn } : { action:'staff_inv_stock_save', dishId:d.id, on:false });
+    showToast(on ? 'Saved.' : 'Not counted by portions any more.');
+    await ivLoad();
+    if(IV.page === 'dish' && IV.dishId === d.id){ IV.st = ivDishSt(ivDish()); ivPaintPage(); }
+    ivSummaryLoad(true);
+  }catch(e){ st.busy = false; st.err = e.message; ivPaintPage(); }
+}
+
+// ── 4 · choosing: what a dish is made with, or what an ingredient is used in ──
+function ivPickHtml(){
+  const st = IV.st, links = st.mode === 'links', D = IV.data;
+  const who = links ? ivDishName(IV.dishId) : ((IV.stack[IV.stack.length - 1] || {}).st || {}).draft;
+  const whoName = links ? who : (who && who.name) || 'this ingredient';
+  let h = ivTop(links ? 'Made with' : 'Used in', ivSearch('iv-pq', links ? 'Find an ingredient' : IV.side === 'bar' ? 'Find a drink' : 'Find a dish', st.q, 'ivPickQ'))
+    + '<div class="rw-pbody iv-pick"><div class="iv-sum" style="margin-top:.6rem">'+(links ? 'What <b>'+esc(whoName)+'</b> is made with' : 'What <b>'+esc(whoName)+'</b> is used in')
+    + ' · <b id="iv-pn">'+st.sel.length+'</b> chosen</div>'
+    + '<div id="iv-pick">'+ivPickListHtml()+'</div>' + (st.err ? '<div class="iv-err" role="alert">'+esc(st.err)+'</div>' : '') + '</div>'
+    + '<div class="rw-pfoot iv-pfoot"><button type="button" class="m-btn quiet" onclick="ivBack()">Cancel</button>'
+    + '<button type="button" class="m-save" id="iv-pick-go" onclick="ivPickDone()"'+(st.busy ? ' disabled' : '')+'>'+(st.busy ? 'Saving…' : (links ? 'Save' : 'Use these')+' (<span id="iv-pn2">'+st.sel.length+'</span>)')+'</button></div>';
+  return h;
+}
+function ivPickListHtml(){
+  const st = IV.st, links = st.mode === 'links', D = IV.data, q = mgNorm(st.q).trim();
+  const all = links ? D.items : D.dishes.filter(d => !d.hidden || st.first.indexOf(d.id) >= 0);
+  const hits = all.filter(x => !q || mgNorm(x.name).indexOf(q) >= 0);
+  const ck = x => { const on = st.sel.indexOf(x.id) >= 0;
+    return '<button type="button" class="rw-ck" aria-pressed="'+on+'" onclick="ivPickTap('+x.id+',this)">'+rwBox(on ? 'on' : 'off')
+      + (links ? '' : ivPickImg(x)) + '<span class="lbl">'+esc(x.name)+'</span><span class="n">'+(links ? esc(x.place || '') : x.hidden ? 'Hidden' : '')+'</span></button>'; };
+  let groups;
+  if(q) groups = [{ label:null, list:hits.slice().sort(ivByName) }];
+  else {
+    const chosen = hits.filter(x => st.first.indexOf(x.id) >= 0).sort(ivByName), rest = hits.filter(x => st.first.indexOf(x.id) < 0);
+    if(links){ const P = ivPlaces(); groups = ivGroupsBy(rest.slice().sort(ivByName), x => x.place || 'No place yet', k => { const i = P.indexOf(k); return i < 0 ? 999 : i; }); }
+    else { const at = ivParts(); groups = ivGroupsBy(rest.slice().sort(ivPartCmp(at)), x => (at[x.id] || {}).label || 'Other'); }
+    if(chosen.length) groups.unshift({ label:'Chosen', list:chosen });
+  }
+  let h = groups.filter(g => g.list.length).map(g => (g.label ? '<div class="iv-grp">'+esc(g.label)+' <small>'+g.list.length+'</small></div>' : '') + g.list.map(ck).join('')).join('');
+  if(!hits.length) h += '<div class="iv-empty">Nothing called “'+esc(st.q.trim())+'”.</div>';
+  if(links && q && D.canEdit && !D.items.some(i => mgNorm(i.name).trim() === q))
+    h += '<button type="button" class="iv-dchip add" style="margin-top:.7rem" onclick="ivPickNew()">+ Add “'+esc(st.q.trim())+'” as a new ingredient</button>';
+  return h;
+}
+function ivPickImg(d){
+  const row = rowFor(d.id), file = d.image || (row && (row.image || row.image_open)) || '';
+  return file ? '<img src="'+esc(typeof hfImgSrc === 'function' ? hfImgSrc(file, 36) : file)+'" alt="" loading="lazy" decoding="async" onerror="this.style.visibility=\'hidden\'">' : '';
+}
+function ivPickQ(v){ IV.st.q = v; const l = document.getElementById('iv-pick'); if(l) l.innerHTML = ivPickListHtml(); }
+function ivPickTap(id, btn){
+  const st = IV.st, i = st.sel.indexOf(id);
+  if(i >= 0) st.sel.splice(i, 1); else st.sel.push(id);
+  const on = i < 0, box = btn && btn.querySelector('.rw-box');
+  if(box) box.className = 'rw-box' + (on ? ' on' : '');
+  if(btn) btn.setAttribute('aria-pressed', String(on));
+  ['iv-pn', 'iv-pn2'].forEach(k => { const e = document.getElementById(k); if(e) e.textContent = st.sel.length; });
+}
+function ivPickNew(){ ivGo('item', { name: IV.st.q.trim(), dishIds: [IV.dishId] }); }
+async function ivPickDone(){
+  const st = IV.st;
+  if(st.busy) return;
+  if(st.mode === 'dishes'){
+    const prev = IV.stack[IV.stack.length - 1];
+    if(prev && prev.st && prev.st.draft) prev.st.draft.dishIds = st.sel.slice();
+    ivBack(); return;
+  }
+  st.busy = true; st.err = null; ivPaintPage();
+  try{
+    await rvApi({ action:'staff_inv_links_save', dishId: IV.dishId, itemIds: st.sel });
+    showToast('Saved.');
+    st.busy = false; ivBack(); ivLoad(); ivSummaryLoad(true);
+  }catch(e){ st.busy = false; st.err = e.message; ivPaintPage(); }
+}
+
+// ── 5 · Count now: the dishes counted by portions, then the ingredients, by where they're kept ──
+function ivCountSt(){
+  const has = IV.data.dishes.some(d => d.stock && !d.hidden);
+  return { tab: has ? 'dishes' : 'items', place:'', q:'', items:{}, dishes:{}, bad:{}, err:null, busy:false, leave:false };
+}
+function ivTyped(v){ return v !== undefined && v !== null && String(v).trim() !== ''; }
+function ivCountN(){ const st = IV.st; if(!st || !st.items) return 0; return Object.keys(st.items).filter(k => ivTyped(st.items[k])).length + Object.keys(st.dishes).filter(k => ivTyped(st.dishes[k])).length; }
+function ivCountHtml(){
+  const D = IV.data, st = IV.st;
+  if(!D || !st) return ivTop('Count now') + '<div class="rw-pbody">'+ivWait()+'</div>';
+  const stockDishes = D.dishes.filter(d => d.stock && !d.hidden), items = st.tab === 'items';
+  const typed = m => Object.keys(m).filter(k => ivTyped(m[k])).length;
+  const seg = stockDishes.length ? '<div class="iv-seg" role="tablist">'
+    + '<button type="button" role="tab" class="'+(items ? '' : 'on')+'" aria-selected="'+!items+'" onclick="ivCountTab(\'dishes\')">'+(IV.side === 'bar' ? 'Drinks' : 'Dishes')+(typed(st.dishes) ? '<small>'+typed(st.dishes)+'</small>' : '')+'</button>'
+    + '<button type="button" role="tab" class="'+(items ? 'on' : '')+'" aria-selected="'+items+'" onclick="ivCountTab(\'items\')">Ingredients'+(typed(st.items) ? '<small>'+typed(st.items)+'</small>' : '')+'</button></div>' : '';
+  let h = ivTop('Count now', seg + (items ? ivSearch('iv-cq', 'Find an ingredient', st.q, 'ivCountQ') : '')) + '<div class="rw-pbody">';
+  if(st.leave){
+    const n = ivCountN();
+    h += '<div class="iv-leave" role="alert"><b>Leave without saving? '+n+' '+(n === 1 ? 'count' : 'counts')+' you typed will be lost.</b>'
+      + '<button type="button" class="m-btn quiet" onclick="IV.st.leave=false;ivPaintPage()">Keep counting</button><button type="button" class="m-save" onclick="ivCountLeave()">Leave</button></div>';
+  }
+  if(items && D.items.length){
+    const P = ivPlaces().filter(p => D.items.some(i => i.place === p));
+    if(P.length > 1) h += '<div class="iv-chips scroll" style="margin-top:.6rem"><button type="button" class="iv-chip'+(st.place ? '' : ' on')+'" onclick="ivCountPlace(\'\')">Everywhere</button>'
+      + P.map(p => '<button type="button" class="iv-chip'+(st.place === p ? ' on' : '')+'" onclick="ivCountPlace(this.textContent)">'+esc(p)+'</button>').join('') + '</div>';
+  }
+  h += '<div class="iv-sum" id="iv-csum" style="margin-top:.6rem">'+ivCountSumHtml()+'</div><div class="iv-prog"><i id="iv-cprog" style="width:'+ivCountPct()+'%"></i></div>'
+    + '<div id="iv-clist">'+ivCountListHtml()+'</div>' + (st.err ? '<div class="iv-err" role="alert">'+esc(st.err)+'</div>' : '')
+    + '<div class="iv-note">'+(items ? 'Count what’s there now. Leave a row empty to keep its last count.'
+        : 'Only the '+ivDishWord(2)+' counted by portions are here. Then <b>Ingredients</b>, by where they’re kept.')+'</div></div>';
+  const n = ivCountN();
+  return h + '<div class="rw-pfoot iv-pfoot"><button type="button" class="m-save" id="iv-csave" onclick="ivCountSave()"'+(n && !st.busy ? '' : ' disabled')+'>'+ivCountWord(n)+'</button></div>';
+}
+function ivCountWord(n){ return IV.st && IV.st.busy ? 'Saving…' : n ? 'Save the count ('+n+')' : 'Save the count'; }
+function ivCountIds(){ const D = IV.data, st = IV.st; return st.tab === 'items' ? D.items.map(i => i.id) : D.dishes.filter(d => d.stock && !d.hidden).map(d => d.id); }
+function ivCountSumHtml(){
+  const st = IV.st, ids = ivCountIds(), m = st.tab === 'items' ? st.items : st.dishes, done = ids.filter(id => ivTyped(m[id])).length;
+  return '<b>'+done+' of '+ids.length+'</b> counted' + (st.tab === 'dishes' ? ' · only the '+ivDishWord(2)+' counted by portions are here' : '');
+}
+function ivCountPct(){ const st = IV.st, ids = ivCountIds(), m = st.tab === 'items' ? st.items : st.dishes; return ids.length ? Math.round(ids.filter(id => ivTyped(m[id])).length / ids.length * 100) : 0; }
+function ivCountListHtml(){
+  const D = IV.data, st = IV.st, q = mgNorm(st.q).trim();
+  if(st.tab === 'dishes'){
+    const list = D.dishes.filter(d => d.stock && !d.hidden);
+    list.sort(ivPartCmp(ivParts()));
+    return '<div class="iv-list">'+list.map(d => ivCountRow('d', d.id, d.name, d.stock.unit, d.stock.qty, d.stock.keep, ivThumb(d, 44))).join('')+'</div>';
+  }
+  const list = D.items.filter(i => (!q || mgNorm(i.name).indexOf(q) >= 0) && (!st.place || i.place === st.place)).sort(ivByName);
+  if(!D.items.length) return '<div class="iv-empty">No ingredients yet.'+(D.canEdit ? ' Add them in <b>Inventory → Ingredients</b>.' : '')+'</div>';
+  if(!list.length) return '<div class="iv-empty">Nothing called “'+esc(st.q.trim())+'” here.</div>';
+  const P = ivPlaces();
+  return ivGroupsBy(list, x => x.place || 'No place yet', k => { const i = P.indexOf(k); return i < 0 ? 999 : i; })
+    .map(g => '<div class="iv-grp">'+esc(g.label)+' <small>'+g.list.length+'</small></div><div class="iv-list">'+g.list.map(i => ivCountRow('i', i.id, i.name, i.unit, i.qty, i.keep)).join('')+'</div>').join('');
+}
+function ivCountRow(k, id, name, unit, qty, keep, thumb){
+  const st = IV.st, v = (k === 'i' ? st.items : st.dishes)[id], done = ivTyped(v), bad = st.bad[k + id];
+  const meta = (qty === null ? 'Not counted yet' : 'Last count: '+esc(ivAmt(qty, unit))) + (keep !== null && keep !== undefined ? ' · keep '+esc(ivFmt(keep)) : '');
+  return '<div class="iv-crow'+(thumb ? ' has-th' : '')+(done ? ' done' : '')+(bad ? ' bad' : '')+'" id="iv-cr-'+k+id+'">'+(thumb || '')
+    + '<span class="iv-name">'+esc(name)+'</span>'
+    + '<span class="iv-step"><button type="button" aria-label="One less" onclick="ivStep(\''+k+'\','+id+',-1)">−</button>'
+    + '<label class="iv-num"><input id="iv-c-'+k+id+'" type="text" inputmode="decimal" autocomplete="off" value="'+esc(v || '')+'" aria-label="'+esc(name)+', '+esc(IV_UNIT_WORDS[unit] || unit)+'" oninput="ivCountIn(\''+k+'\','+id+',this.value)"><small>'+esc(IV_SHORT[unit] || unit)+'</small></label>'
+    + '<button type="button" aria-label="One more" onclick="ivStep(\''+k+'\','+id+',1)">+</button></span>'
+    + '<span class="iv-meta">'+meta+'</span></div>';
+}
+function ivCountIn(k, id, v){
+  const st = IV.st; (k === 'i' ? st.items : st.dishes)[id] = v; delete st.bad[k + id];
+  const row = document.getElementById('iv-cr-'+k+id); if(row){ row.classList.toggle('done', ivTyped(v)); row.classList.remove('bad'); }
+  const s = document.getElementById('iv-csum'), p = document.getElementById('iv-cprog'), b = document.getElementById('iv-csave'), n = ivCountN();
+  if(s) s.innerHTML = ivCountSumHtml(); if(p) p.style.width = ivCountPct()+'%';
+  if(b){ b.textContent = ivCountWord(n); b.disabled = !n || st.busy; }
+}
+function ivStep(k, id, d){
+  const st = IV.st, m = k === 'i' ? st.items : st.dishes, cur = ivQty(m[id]);
+  if(cur === undefined) return;
+  if(cur === null && d < 0) return;
+  const next = Math.max(0, Math.round(((cur || 0) + d) * 100) / 100);
+  const f = document.getElementById('iv-c-'+k+id); if(f) f.value = ivFmt(next);
+  ivCountIn(k, id, ivFmt(next));
+}
+function ivCountTab(t){ if(IV.st.tab === t) return; IV.st.tab = t; IV.st.leave = false; ivPaintPage(true); }
+function ivCountPlace(p){ IV.st.place = IV.st.place === p ? '' : p; ivPaintPage(true); }
+function ivCountQ(v){ IV.st.q = v; const l = document.getElementById('iv-clist'); if(l) l.innerHTML = ivCountListHtml(); }
+function ivCountLeave(){ IV.st.items = {}; IV.st.dishes = {}; IV.st.leave = false; ivBack(); }
+async function ivCountSave(){
+  const st = IV.st;
+  if(!st || st.busy) return;
+  const items = [], dishes = [], bad = {};
+  [['i', st.items, items], ['d', st.dishes, dishes]].forEach(([k, m, out]) => Object.keys(m).forEach(id => {
+    if(!ivTyped(m[id])) return;
+    const q = ivQty(m[id]);
+    if(q === undefined || q === null) bad[k + id] = 1; else out.push({ id:Number(id), qty:q });
+  }));
+  if(Object.keys(bad).length){
+    st.bad = bad; st.err = 'Check the numbers in red: each count is a number from 0 to 100,000.';
+    if(!Object.keys(bad).some(x => x.charAt(0) === (st.tab === 'items' ? 'i' : 'd'))) st.tab = st.tab === 'items' ? 'dishes' : 'items';
+    ivPaintPage(); return;
+  }
+  if(!items.length && !dishes.length) return;
+  st.busy = true; st.err = null; st.leave = false; ivPaintPage();
+  try{
+    const r = await rvApi({ action:'staff_inv_count_save', side: IV.side, items, dishes });
+    const now = [r.out ? r.out+' out' : '', r.low ? r.low+' low' : ''].filter(Boolean).join(', ');
+    showToast('Count saved ('+r.saved+').' + (now ? ' Now '+now+(r.told ? ': the managers got a notification.' : '.') : ''));
+    st.items = {}; st.dishes = {}; st.busy = false;
+    ivBack();
+    if(IV.page) ivLoad();
+    ivSummaryLoad(true);
+  }catch(e){ st.busy = false; st.err = e.message; ivPaintPage(); }
+}
+// r90: crew who count the inventory (People → "Counts the inventory"); a position can do it too (Positions)
+async function setCountInv(roleId, on, box){
+  try{
+    const {res, data} = await callApi('/api/roles', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+currentSession},
+      body:JSON.stringify({action:'count', restaurantId:RESTAURANT.id, roleId, canCount:on})
+    });
+    if(!res.ok){ showToast(data.error||'Could not save that.'); if(box) box.checked = !on; return; }
+    const who = PEOPLE && PEOPLE.people ? PEOPLE.people.find(x => Number(x.id)===Number(roleId)) : null;
+    if(who) who.ownCount = on;
+  }catch(e){ showToast(e.message||'Network error.'); if(box) box.checked = !on; }
+}
+function ivCountReady(){
+  return !!PEOPLE && ((Array.isArray(PEOPLE.positions) && PEOPLE.positions.some(x => x.canCount !== undefined))
+    || (Array.isArray(PEOPLE.people) && PEOPLE.people.some(x => x.ownCount !== undefined)));
+}
 
 // ── TOP RATED ON THE MENU (r36, Sebastian 16 Oct 12:45) ──
 // The menu has four Top Rated caves: Starters, Entrées, Salads and Drinks, each with the best rated dishes of
@@ -2316,14 +3216,17 @@ try{ const s = sessionStorage.getItem('hf_mg_side'); if(s === 'drinks') MG_SIDE 
 try{ MG_OPEN = JSON.parse(sessionStorage.getItem('hf_mg_open') || '{}') || {}; }catch(e){ MG_OPEN = {}; }
 const mgCount = list => list.reduce((n, g) => n + g.list.length, 0);
 const mgNorm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-function dishGroupsHtml(rows){
+function dishGroupsHtml(rows, countOnly){
   const G = menuGroups(rows);
   const side = MG_SIDE === 'drinks' && G.drinks.length ? 'drinks' : 'food';
   const btn = (s, ic, name, n) => '<button type="button" role="tab" aria-selected="'+(side===s)+'" class="mg-side-btn'+(side===s?' on':'')+'" onclick="mgSide(\''+s+'\')">'
     + mgSidePic(s === 'drinks' ? 'bartenders-pick' : 'chefs-pick', ic)+'<span class="mg-side-name">'+name+'</span><small>'+n+'</small></button>';
+  const sides = '<div class="mg-side" role="tablist" aria-label="Food or drinks">'+btn('food', '🍽️', 'Food', mgCount(G.food))+btn('drinks', '🍸', 'Drinks', mgCount(G.drinks))+'</div>';
+  if(countOnly) return sides + (ivCardHtml(side) || '<div class="m-empty">'+(IV.denied ? 'Counting the inventory is off for you. A manager can turn it on in Team → People.' : IV.notReady ? 'The inventory is not set up yet.' : 'Loading the inventory…')+'</div>')
+    + '<div class="iv-note" style="margin:0 .3rem 1.2rem">You count the inventory here. The managers change the menu and what each dish is made with.</div>';
   return '<label class="mg-search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>'
     + '<input id="mg-q" type="search" placeholder="Find a dish or a drink" autocomplete="off" value="'+esc(MG_Q)+'" oninput="mgSearch(this.value)"></label>'
-    + '<div class="mg-side" role="tablist" aria-label="Food or drinks">'+btn('food', '🍽️', 'Food', mgCount(G.food))+btn('drinks', '🍸', 'Drinks', mgCount(G.drinks))+'</div>'
+    + sides + ivCardHtml(side)                                                       // r90: the Inventory card, under Food | Drinks
     + '<div id="mg-list">'+mgListHtml(G, side)+'</div>';
 }
 // r41 (Sebastian, 21 Oct 10:13): Food and Drinks show the restaurant's own photos — the Chef's Pick and the
@@ -2358,7 +3261,8 @@ async function mgSide(s){
   ARR = null; CO = CO_IDLE(); MG_SIDE = s; openDishId = null;
   try{ sessionStorage.setItem('hf_mg_side', s); }catch(e){} render();
 }
-function mgSearch(v){ MG_Q = v; const l = document.getElementById('mg-list'); if(!l) return;
+function mgSearch(v){ MG_Q = v; const c = document.getElementById('iv-card'); if(c) c.hidden = !!String(v).trim();     // r90: a search hides the Inventory card
+  const l = document.getElementById('mg-list'); if(!l) return;
   const G = menuGroups(DISHES_ROWS); l.innerHTML = mgListHtml(G, MG_SIDE === 'drinks' && G.drinks.length ? 'drinks' : 'food'); }
 function mgFoldTap(key){
   if(ARR && ARR.key === key) return;
@@ -3368,6 +4272,10 @@ function peopleSection(){
               + ' onchange="setCodes('+p.id+',this.checked)"> <span>Can give rewards '
               + '<span style="opacity:.7;">(Lucky Bite, full cards, invites)</span>'+positionFrom(p, 'canRewards')+'</span></label>'
             : '')
+      +   (p.role==='crew' && p.ownCount !== undefined                                                 // r90 (migration 55)
+            ? '<label class="m-codes"><input type="checkbox"'+(p.ownCount?' checked':'')
+              + ' onchange="setCountInv('+Number(p.id)+',this.checked,this)"> <span>Counts the inventory'+positionFrom(p, 'canCount')+'</span></label>'
+            : '')
       + '</div>'
       + '<button class="m-person-x" onclick="removePerson('+Number(p.id)+')"'
       +   (p.canRemove?'':' disabled title="Your role cannot remove this person"')+'>Remove</button>'
@@ -3884,7 +4792,8 @@ async function scAvailSave(){
 // ── positions (People) ──
 function positionsCard(){
   if(!PEOPLE || PEOPLE.error || !Array.isArray(PEOPLE.positions)) return '';
-  const fns = p => [p.canMessage ? 'answers guest messages' : null, p.canRewards ? 'gives rewards' : null, p.canSchedule ? 'builds the schedule' : null].filter(Boolean);
+  const fns = p => [p.canMessage ? 'answers guest messages' : null, p.canRewards ? 'gives rewards' : null, p.canSchedule ? 'builds the schedule' : null,
+                    p.canCount ? 'counts the inventory' : null].filter(Boolean);                                   // r90
   return '<div class="m-card"><div class="m-eyebrow">Positions</div>'
     + '<div class="m-sub" style="margin-bottom:.4rem;">Each position chooses what it can do in the app.</div>'
     + (PEOPLE.positions.length ? PEOPLE.positions.map(p => '<button type="button" class="sc-pr" onclick="posSheet('+p.id+')"><i class="sc-dot" style="background:'+esc(p.color)+'"></i>'
@@ -3905,6 +4814,7 @@ function posSheet(id, forRole){
     + always('See the schedule and their shifts') + always('See the reservations') + always('Scan guests’ check-ins')
     + sw('msg', 'Answer guest messages', p.canMessage) + sw('rew', 'Give rewards (Lucky Bite, full cards, invites)', p.canRewards)
     + sw('sch', 'Build the schedule and approve requests', p.canSchedule)
+    + ((id ? p.canCount !== undefined : ivCountReady()) ? sw('cnt', 'Count the inventory', !!p.canCount) : '')          // r90 (migration 55)
     + '</div><div class="mp-opts"><button type="button" class="mp-opt main" id="pos-save" onclick="posSave('+(id||'null')+')">Save the position</button>'
     + (id ? '<button type="button" class="mp-opt red" onclick="posRemove('+id+')">Remove the position</button>' : '')
     + '<button type="button" class="mp-opt quiet" onclick="scCloseSheet();render();">Close</button></div>', id ? 'Position' : 'New position');
@@ -3915,6 +4825,7 @@ async function posSave(id){
   const btn = document.getElementById('pos-save');
   const position = { id: id || undefined, name:(document.getElementById('pos-name')||{}).value || '', color: SC.posColor,
     canMessage: !!document.getElementById('pos-msg').checked, canRewards: !!document.getElementById('pos-rew').checked, canSchedule: !!document.getElementById('pos-sch').checked };
+  const cnt = document.getElementById('pos-cnt'); if(cnt) position.canCount = !!cnt.checked;          // r90
   if(btn) btn.disabled = true;
   try{
     const {res, data} = await callApi('/api/roles', { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+currentSession},
@@ -5605,6 +6516,7 @@ const DV_KINDS = [
   ['cancellations', 'Cancellations', 'A guest cancels a table'],
   ['changes', 'Changes by the team', 'Who changed the menu, prices, hours, team or settings, and when'],
   ['schedule', 'Schedule', 'Your shifts, open shifts, and the answers to your requests'],                 // r70
+  ['inventory', 'Inventory', 'Something runs low or out after a count'],                                    // r90
 ];
 const DV = { loaded:false, loading:false, error:null, devices:null, trustDays:30, off:false,
              push:{ ready:false, key:null, allowed:[], on:false, kinds:[], busy:false } };
