@@ -76,10 +76,17 @@ export default async function handler(req, res) {
   if (action === 'list') {
     // r71: clock_others (migration 48) first; r70: position_id, own_message, own_codes (migration 47); r53: can_moderate
     // (migration 37); before them, the list as r52 read it.
+    // r90: own_count (migration 55) first
     let rows = await sb(
       `/restaurant_roles?restaurant_id=eq.${restId}` +
-      '&select=id,taster_id,role,can_issue_codes,can_message,job,can_moderate,position_id,own_message,own_codes,clock_others,clock_others_until,created_at&order=role.asc'
+      '&select=id,taster_id,role,can_issue_codes,can_message,job,can_moderate,position_id,own_message,own_codes,clock_others,clock_others_until,own_count,created_at&order=role.asc'
     );
+    if (!rows.ok && rows.status === 400) {
+      rows = await sb(
+        `/restaurant_roles?restaurant_id=eq.${restId}` +
+        '&select=id,taster_id,role,can_issue_codes,can_message,job,can_moderate,position_id,own_message,own_codes,clock_others,clock_others_until,created_at&order=role.asc'
+      );
+    }
     if (!rows.ok && rows.status === 400) {
       rows = await sb(
         `/restaurant_roles?restaurant_id=eq.${restId}` +
@@ -120,10 +127,12 @@ export default async function handler(req, res) {
 
     // r70: the positions (migration 47), with what each one can do in the app.
     let positions;
-    const pos = await sb(`/staff_positions?restaurant_id=eq.${restId}&archived_at=is.null&select=id,name,color,sort_order,can_message,can_rewards,can_schedule&order=sort_order.asc,id.asc`);
+    let pos = await sb(`/staff_positions?restaurant_id=eq.${restId}&archived_at=is.null&select=id,name,color,sort_order,can_message,can_rewards,can_schedule,can_count&order=sort_order.asc,id.asc`);
+    if (!pos.ok && pos.status === 400) pos = await sb(`/staff_positions?restaurant_id=eq.${restId}&archived_at=is.null&select=id,name,color,sort_order,can_message,can_rewards,can_schedule&order=sort_order.asc,id.asc`);   // before migration 55
     if (pos.ok && Array.isArray(pos.data)) {
       positions = pos.data.map((p) => ({ id: Number(p.id), name: p.name, color: p.color, canMessage: !!p.can_message, canRewards: !!p.can_rewards,
-        canSchedule: !!p.can_schedule, people: rows.data.filter((r) => Number(r.position_id) === Number(p.id)).length }));
+        canSchedule: !!p.can_schedule, canCount: 'can_count' in p ? !!p.can_count : undefined,          // r90: undefined before migration 55
+        people: rows.data.filter((r) => Number(r.position_id) === Number(p.id)).length }));
     }
 
     return res.status(200).json({
@@ -157,6 +166,8 @@ export default async function handler(req, res) {
           // r71: may this crew member clock the others in? off | tonight | always. undefined before migration 48.
           clockOthers: 'clock_others' in r ? clockMode(r) : undefined,
           clockOthersUntil: 'clock_others' in r && clockMode(r) === 'tonight' ? new Date(r.clock_others_until).toISOString() : undefined,
+          // r90: crew only — "Counts the inventory" (their own switch; the position may add it). undefined before migration 55.
+          ownCount: r.role === 'crew' && 'own_count' in r ? !!r.own_count : undefined,
           // What this particular caller may do to this particular row.
           canRemove: myLevel > (ROLE_RANK[r.role] || 0),
           canSetModerate: r.role === 'manager' && myLevel >= LEVEL.owner,
@@ -299,6 +310,28 @@ export default async function handler(req, res) {
       await tellChange(restId, tasterId, canIssueCodes ? `let ${who} give rewards` : `stopped ${who} from giving rewards`, { go: 'team' });
     }
     return res.status(200).json({ success: true });
+  }
+
+  // ── r90: CREW WHO COUNT THE INVENTORY ──────────────────────────────────
+  // Sebastian, 9 Dec: owners and managers always count; crew when a manager ticks "Counts the inventory".
+  if (action === 'count') {
+    const rowId = Number(req.body.roleId);
+    if (!Number.isInteger(rowId) || rowId <= 0) return res.status(400).json({ error: 'Which person?' });
+    const row = await sb(`/restaurant_roles?id=eq.${rowId}&select=id,restaurant_id,role,taster_id,own_count`);
+    if (!row.ok && row.status === 400) return res.status(409).json({ error: 'Counting the inventory needs migration 55 first.' });
+    if (!row.ok || !Array.isArray(row.data) || row.data.length === 0) return res.status(404).json({ error: 'That role no longer exists.' });
+    const target = row.data[0];
+    if (Number(target.restaurant_id) !== restId) return res.status(403).json({ error: 'That role belongs to another restaurant.' });
+    if (target.role !== 'crew') return res.status(400).json({ error: 'Managers and owners always count the inventory; this switch is for crew.' });
+    const on = req.body.canCount === true;
+    const saved = await sb(`/restaurant_roles?id=eq.${rowId}&restaurant_id=eq.${restId}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ own_count: on }) });
+    if (!saved.ok) return res.status(500).json({ error: 'Could not save that.' });
+    if (!!target.own_count !== on) {
+      const who = await personName(target.taster_id, { full: true });
+      await tellChange(restId, tasterId, on ? `let ${who} count the inventory` : `stopped ${who} from counting the inventory`, { go: 'team' });
+    }
+    return res.status(200).json({ success: true, ownCount: on });
   }
 
   // ── MANAGERS: CAN MODERATE REVIEWS (r53) ───────────────────────────────
@@ -475,11 +508,13 @@ export default async function handler(req, res) {
       if (typeof p[k] !== 'boolean') return res.status(400).json({ error: 'Switch each function on or off.' });
     }
     const fields = { name, color, can_message: p.canMessage, can_rewards: p.canRewards, can_schedule: p.canSchedule };
+    if (typeof p.canCount === 'boolean') fields.can_count = p.canCount;                  // r90 (migration 55)
     const id = p.id === undefined || p.id === null ? null : Number(p.id);
     let before = null, saved;
     if (id !== null) {
       if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Which position?' });
-      const got = await sb(`/staff_positions?id=eq.${id}&restaurant_id=eq.${restId}&archived_at=is.null&select=id,name,color,can_message,can_rewards,can_schedule`);
+      let got = await sb(`/staff_positions?id=eq.${id}&restaurant_id=eq.${restId}&archived_at=is.null&select=id,name,color,can_message,can_rewards,can_schedule,can_count`);
+      if (!got.ok && got.status === 400) { got = await sb(`/staff_positions?id=eq.${id}&restaurant_id=eq.${restId}&archived_at=is.null&select=id,name,color,can_message,can_rewards,can_schedule`); delete fields.can_count; }
       if (!got.ok && got.status === 404) return res.status(409).json({ error: 'Positions need migration 47 first.' });
       before = got.ok && Array.isArray(got.data) ? got.data[0] : null;
       if (!before) return res.status(404).json({ error: 'That position is not here any more.' });
@@ -492,6 +527,11 @@ export default async function handler(req, res) {
       const order = last.ok && Array.isArray(last.data) && last.data[0] ? Number(last.data[0].sort_order) + 1 : 1;
       saved = await sb('/staff_positions', { method: 'POST', headers: { Prefer: 'return=representation' },
         body: JSON.stringify({ restaurant_id: restId, ...fields, sort_order: order, created_by: tasterId }) });
+      if (!saved.ok && saved.status === 400 && 'can_count' in fields) {                   // before migration 55
+        delete fields.can_count;
+        saved = await sb('/staff_positions', { method: 'POST', headers: { Prefer: 'return=representation' },
+          body: JSON.stringify({ restaurant_id: restId, ...fields, sort_order: order, created_by: tasterId }) });
+      }
     }
     if (!saved.ok || !Array.isArray(saved.data) || !saved.data.length) {
       if (saved.status === 409 || (saved.data && saved.data.code === '23505')) return res.status(409).json({ error: `There is already a position called ${name}.` });
@@ -504,11 +544,13 @@ export default async function handler(req, res) {
     } else {
       const what = [before.name !== name ? `renamed to ${name}` : null, before.color !== color ? 'new color' : null,
         fn(!!before.can_message, p.canMessage, 'answers guest messages'), fn(!!before.can_rewards, p.canRewards, 'gives rewards'),
-        fn(!!before.can_schedule, p.canSchedule, 'builds the schedule')].filter(Boolean);
+        fn(!!before.can_schedule, p.canSchedule, 'builds the schedule'),
+        'can_count' in fields && 'can_count' in before ? fn(!!before.can_count, p.canCount, 'counts the inventory') : null].filter(Boolean);
       if (what.length) await tellChange(restId, tasterId, `changed the position ${before.name}: ${what.join(', ')}`, { go: 'team' });
     }
     return res.status(200).json({ success: true, position: { id: Number(row.id), name: row.name, color: row.color,
-      canMessage: !!row.can_message, canRewards: !!row.can_rewards, canSchedule: !!row.can_schedule } });
+      canMessage: !!row.can_message, canRewards: !!row.can_rewards, canSchedule: !!row.can_schedule,
+      canCount: 'can_count' in row ? !!row.can_count : undefined } });
   }
 
   if (action === 'position_archive') {

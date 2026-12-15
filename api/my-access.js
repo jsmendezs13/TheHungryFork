@@ -80,6 +80,21 @@ export default async function handler(req, res) {
     }
   }
 
+  // r90: may this person count the inventory there? Owners, managers and the platform admin always; crew when their own
+  // switch or their position says "Counts the inventory" (migration 55; before it, no).
+  const crewAt = restaurants.filter((r) => r.role === 'crew').map((r) => Number(r.id));
+  restaurants.forEach((r) => { r.canCount = r.level >= LEVEL.manager; });
+  if (crewAt.length) {
+    const mine = await sb(`/restaurant_roles?taster_id=eq.${Number(access.tasterId)}&restaurant_id=in.(${crewAt.join(',')})&select=restaurant_id,own_count,position_id`);
+    if (mine.ok && Array.isArray(mine.data)) {
+      const posIds = [...new Set(mine.data.map((x) => Number(x.position_id)).filter((n) => Number.isInteger(n) && n > 0))];
+      const pos = posIds.length ? await sb(`/staff_positions?id=in.(${posIds.join(',')})&archived_at=is.null&select=id,can_count`) : { ok: true, data: [] };
+      const counts = new Set((pos.ok && Array.isArray(pos.data) ? pos.data : []).filter((p) => p.can_count === true).map((p) => Number(p.id)));
+      const yes = new Set(mine.data.filter((x) => x.own_count === true || counts.has(Number(x.position_id))).map((x) => Number(x.restaurant_id)));
+      restaurants.forEach((r) => { if (r.role === 'crew') r.canCount = yes.has(Number(r.id)); });
+    }
+  }
+
   // r60: on a restaurant's website, only that restaurant (for the platform admin too). The others where this
   // account has a role are named, so the page can say where to go instead of showing another restaurant's book.
   let elsewhere = [];
@@ -155,13 +170,16 @@ async function mine(req, res, body, action, access) {
   if (action === 'push_save') {
     if (!vapidReady()) return res.status(503).json({ error: 'Notifications are not set up yet. Ask Seb\'s Analytics.' });
     if (!sub) return res.status(400).json({ error: 'This browser gave an address for notifications that we do not accept.' });
-    const kinds = (Array.isArray(body.kinds) ? body.kinds : allowed).filter((k) => KINDS.includes(k) && allowed.includes(k));
+    let kinds = (Array.isArray(body.kinds) ? body.kinds : allowed).filter((k) => KINDS.includes(k) && allowed.includes(k));
     // One subscription per address: the same phone again (another account, or turned on again) replaces it.
     await sb(`/push_subscriptions?endpoint=eq.${encodeURIComponent(sub.endpoint)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-    const saved = await sb('/push_subscriptions', {
+    const put = (list) => sb('/push_subscriptions', {
       method: 'POST', headers: { Prefer: 'return=representation' },
-      body: JSON.stringify({ taster_id: Number(me), device_id: Number(current.id), endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth, kinds }),
+      body: JSON.stringify({ taster_id: Number(me), device_id: Number(current.id), endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth, kinds: list }),
     });
+    let saved = await put(kinds);
+    // r90: before migration 55 the database does not know "inventory" yet: the others, without it
+    if (!saved.ok && saved.status === 400 && kinds.includes('inventory')) { kinds = kinds.filter((k) => k !== 'inventory'); saved = await put(kinds); }
     if (!saved.ok || !Array.isArray(saved.data) || !saved.data.length) return res.status(502).json({ error: 'Could not save that. Please try again.' });
     console.log('[my-access] taster', me, 'notifications on, device', current.id, kinds.join(','));
     return res.status(200).json({ success: true, on: true, kinds, allowed });

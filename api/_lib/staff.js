@@ -40,6 +40,8 @@ import { schedWeek, schedSave, schedCopy, schedPublish, schedMine, schedRequests
          availabilitySave, shiftOffer, shiftTake, shiftRequestCancel } from './schedule.js';
 // r71 (Sebastian, 25 Nov: "Clock in with a QR code that manager or owner reads"): clocking in and out (api/_lib/clock.js).
 import { clockCode, clockScan, clockUndo, clockOut, clockBoard, clockFix, clockHistory, clockHours, clockXlsx } from './clock.js';
+// r90 (Sebastian, 9 Dec: "add inventary system here … Start to count every ingredient"): Menu → Inventory (api/_lib/inventory.js).
+import { invGet, invSummary, invItemSave, invItemRemove, invLinksSave, invStockSave, invCountSave } from './inventory.js';
 
 // Staff are signed in, and a dashboard left open all evening asks often. These
 // only stop a runaway script; they fail OPEN, because a Redis hiccup in the
@@ -117,7 +119,8 @@ export async function staff(req, res, body, action, helpers = {}) {
   if (!tasterId) return res.status(401).json({ error: 'Please log in again.' });
 
   const writes = !['staff_days', 'staff_day', 'staff_settings', 'staff_scan', 'staff_sched_week', 'staff_sched_mine', 'staff_sched_requests',
-                   'staff_clock_code', 'staff_clock_board', 'staff_clock_history', 'staff_clock_hours', 'staff_clock_xlsx'].includes(action);
+                   'staff_clock_code', 'staff_clock_board', 'staff_clock_history', 'staff_clock_hours', 'staff_clock_xlsx',
+                   'staff_inv_get', 'staff_inv_summary'].includes(action);
   if (!(await allow(writes ? staffWriteLimiter : staffReadLimiter, keyFor(tasterId), { failOpen: true }))) {
     return res.status(429).json({ error: 'Too many taps in a few minutes. Wait a moment and try again.' });
   }
@@ -162,6 +165,14 @@ export async function staff(req, res, body, action, helpers = {}) {
     case 'staff_clock_history':  return clockHistory(req, res, body, tasterId, { gate });
     case 'staff_clock_hours':    return clockHours(req, res, body, tasterId, { gate });
     case 'staff_clock_xlsx':     return clockXlsx(req, res, body, tasterId, { gate });
+    // r90: the inventory
+    case 'staff_inv_get':         return invGet(req, res, body, tasterId, { gate });
+    case 'staff_inv_summary':     return invSummary(req, res, body, tasterId, { gate });
+    case 'staff_inv_item_save':   return invItemSave(req, res, body, tasterId, { gate });
+    case 'staff_inv_item_remove': return invItemRemove(req, res, body, tasterId, { gate });
+    case 'staff_inv_links_save':  return invLinksSave(req, res, body, tasterId, { gate });
+    case 'staff_inv_stock_save':  return invStockSave(req, res, body, tasterId, { gate });
+    case 'staff_inv_count_save':  return invCountSave(req, res, body, tasterId, { gate });
     default:                 return res.status(400).json({ error: 'Unknown action.' });
   }
 }

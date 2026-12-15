@@ -26,7 +26,7 @@
 import crypto from 'node:crypto';
 import { sb } from './roles.js';
 
-export const KINDS = ['messages', 'requests', 'bookings', 'cancellations', 'changes', 'schedule'];   // r70: schedule (everyone on the team)
+export const KINDS = ['messages', 'requests', 'bookings', 'cancellations', 'changes', 'schedule', 'inventory'];   // r70: schedule (everyone on the team); r90: inventory (owners and managers)
 const SEND_TIMEOUT_MS = 3000;
 const b64u = (buf) => Buffer.from(buf).toString('base64url');
 const unb64u = (s) => Buffer.from(String(s || ''), 'base64url');
