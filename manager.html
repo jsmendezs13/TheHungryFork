@@ -1384,6 +1384,15 @@ document.write('<link rel="manifest" href="'+(A.manifest||'/staff-app.json')+'">
   .iv-sel span { display:block; font-size:.58rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0 0 .2rem .2rem; }
   .iv-sel select { width:100%; border:1.5px solid var(--border); border-radius:10px; background:#fff; padding:.42rem .5rem; font:600 .8rem var(--sans); color:var(--text); }
   .iv-crow.bad .iv-num { border-color:#B01015; background:#FDF1F0; }
+  /* r91: the chef's dish numbers save by themselves */
+  .iv-saved { color:#2E6B3A; font-weight:700; } .iv-saving { color:var(--muted); font-style:italic; }
+  .iv-autosave { flex:1 1 auto; align-self:center; font-size:.74rem; color:var(--muted); }
+  .iv-pfoot .iv-autosave + .m-save { flex:0 0 auto; min-width:110px; }
+  .iv-today { font-size:.88rem; } .iv-today b { font-weight:700; }
+  /* r92: Check (an ingredient is out or low), Sold out on the menu */
+  .iv-tag.check { background:#F6EBD6; color:#8A5A0B; }
+  .iv-hid.sold { color:#B01015; }
+  .iv-chk { background:none; border:none; padding:0; font:600 .7rem var(--sans); color:#8A5A0B; cursor:pointer; text-align:left; }
   .iv-pick .rw-ck { padding:.55rem 0; }
   .iv-pick .rw-ck .n { font-size:.7rem; }
   .iv-ro { display:grid; grid-template-columns:auto 1fr; gap:.35rem .9rem; font-size:.84rem; }
@@ -1926,7 +1935,7 @@ function levelHere(){ return RESTAURANT ? Number(RESTAURANT.level)||0 : 0; }
 // Crew (1) see Reservations and (r70) Team, with the schedule only; everyone above sees every tab.
 function allowedTabs(){
   if(levelHere() >= 2) return ['reservations','menu','team','events','reviews'];
-  return RESTAURANT && RESTAURANT.canCount === true ? ['reservations','menu','team'] : ['reservations','team'];   // r70: crew see Team → Schedule; r90: Menu → Inventory for crew who count
+  return RESTAURANT && (RESTAURANT.canCount === true || RESTAURANT.invSee === true) ? ['reservations','menu','team'] : ['reservations','team'];   // r70: crew see Team → Schedule; r90/r91: Menu → Inventory for the crew
 }
 
 function switchTab(t){
@@ -2076,7 +2085,7 @@ const IV_UNIT_WORDS = { lb:'Pounds (lb)', oz:'Ounces (oz)', kg:'Kilos (kg)', g:'
   can:'Cans', keg:'Kegs', tray:'Trays', portion:'Portions' };
 const IV_DISH_UNIT_WORDS = { portion:'Portions', each:'Pieces', tray:'Trays', bottle:'Bottles', can:'Cans', keg:'Kegs' };
 const IV_SHORT = { lb:'lb', oz:'oz', kg:'kg', g:'g', gal:'gal', qt:'qt', l:'l', ml:'ml', each:'pcs', dozen:'doz', case:'cases', box:'boxes', bag:'bags',
-  bunch:'bunch', pack:'packs', jar:'jars', bottle:'btl', can:'cans', keg:'kegs', tray:'trays', portion:'ready' };
+  bunch:'bunch', pack:'packs', jar:'jars', bottle:'btl', can:'cans', keg:'kegs', tray:'trays', portion:'left' };
 const IV_STATE_WORD = { out:'Out', low:'Low', ok:'OK', new:'Not counted', none:'Not counted' };
 const IV_RANK = { out:0, low:1, new:2, none:2, ok:3 };
 const IV_CHEV = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
@@ -2089,10 +2098,12 @@ function ivIdle(){
 let IV = ivIdle();
 
 // ── small helpers ──
-function ivCan(){ return !!RESTAURANT && (levelHere() >= 2 || RESTAURANT.canCount === true); }
+function ivCan(){ return !!RESTAURANT && (levelHere() >= 2 || RESTAURANT.canCount === true || RESTAURANT.invSee === true); }   // r91: the whole team sees
+function ivCounts(){ const x = IV.data || IV.sum; return !!(x && x.canCount); }
 function ivFmt(n){ return n === null || n === undefined ? '' : String(Math.round(Number(n) * 100) / 100); }
 function ivAmt(q, unit){
   if(q === null || q === undefined) return '';
+  if(unit === 'portion') return ivFmt(q) + ' left';                     // r91: "3 left" (a dish the chef counts)
   const plural = Number(q) !== 1 && ['each','lb','oz','kg','g','gal','qt','l','ml'].indexOf(unit) < 0;
   const u = unit === 'each' ? '' : unit === 'dozen' ? 'dozen' : unit + (plural ? (unit === 'box' || unit === 'bunch' ? 'es' : 's') : '');
   return (ivFmt(q) + (u ? ' ' + u : '')).trim();
@@ -2205,7 +2216,7 @@ function ivCardHtml(mgside){
     return h + '</div>';
   }
   h += '<div class="iv-k">'+(bar ? 'Drinks' : 'Dishes')+' <small>'+nd+'</small></div>' + ivTiles(di, 'dishes')
-     + (di.none ? '<div class="iv-more">'+di.none+' not counted yet</div>' : '')
+     + (di.none || di.check ? '<div class="iv-more">'+[di.none ? di.none+' not counted today' : '', di.check ? '<button type="button" class="iv-chk" onclick="ivOpenList(\'dishes\',\'check\')">'+di.check+' to check (an ingredient is out or low) ›</button>' : ''].filter(Boolean).join(' · ')+'</div>' : '')
      + '<div class="iv-k">Ingredients <small>'+ni+'</small></div>' + ivTiles(it, 'items')
      + (it.new ? '<div class="iv-more">'+it.new+' not counted yet</div>' : '')
      + '<div class="iv-last">'+(S.last ? 'Last count: <b>'+esc(ivWhen(S.last.at))+'</b>'+(S.last.by ? ' · '+esc(S.last.by) : '') : 'Nothing counted yet. Tap <b>Count now</b> to start.')+'</div>';
@@ -2215,7 +2226,7 @@ function ivCardHtml(mgside){
     h += '<button type="button" class="iv-other" onclick="mgSide(\''+(bar ? 'food' : 'drinks')+'\')">'+(bar ? 'The kitchen' : 'The bar')+': '
        + [oo ? '<b class="out">'+oo+' out</b>' : '', ol ? '<b class="low">'+ol+' low</b>' : ''].filter(Boolean).join(' · ')+' ›</button>';
   }
-  return h + '<button type="button" class="iv-count iv-wide" onclick="ivOpen(\'count\')">Count now</button></div>';
+  return h + (IV.sum.canCount ? '<button type="button" class="iv-count iv-wide" onclick="ivOpen(\'count\')">Count now</button>' : '') + '</div>';
 }
 
 // ── the pages (over the tab; back goes one page back, then to the Menu) ──
@@ -2249,6 +2260,7 @@ async function ivLoad(){
   ivPaintPage();
 }
 function ivClose(){
+  if(IV.page === 'count' && IV.st && IV.st.ds) ivDishFlush();           // r91: a dish's number that was waiting goes now
   IV.page = null; IV.stack = []; IV.st = null;
   const el = document.getElementById('iv-page'); if(el) el.remove();
   if(!document.getElementById('rw-page')) document.body.classList.remove('rw-locked');
@@ -2266,6 +2278,11 @@ function ivGo(page, o){
 function ivBack(){
   if(!IV.page) return;
   if(IV.page === 'count' && IV.st && ivCountN() > 0 && !IV.st.leave){ IV.st.leave = true; ivPaintPage(true); return; }
+  if(IV.page === 'count' && IV.st && IV.st.ds){                        // r91: the dishes' numbers are saved, or go now
+    const st = IV.st; ivDishFlush();
+    const after = () => { if(st.dsBusy){ setTimeout(after, 300); return; } if(st.dirty){ if(IV.page) ivLoad(); ivSummaryLoad(true); } };
+    setTimeout(after, 0);
+  }
   const prev = IV.stack.pop();
   if(!prev || !prev.page){ ivClose(); ivPaintCard(); return; }
   IV.page = prev.page; IV.itemId = prev.itemId; IV.dishId = prev.dishId; IV.st = prev.st;
@@ -2286,7 +2303,7 @@ function ivStFor(page, o){
     const sel = o.mode === 'links' ? ((ivDish() || {}).itemIds || []).slice() : (IV.st && IV.st.draft ? IV.st.draft.dishIds.slice() : []);
     return { mode:o.mode, sel, first:sel.slice(), q:'', err:null, busy:false };
   }
-  if(page === 'count') return D ? ivCountSt() : null;
+  if(page === 'count') return D ? ivCountSt(o) : null;
   return {};
 }
 function ivBackWord(){
@@ -2336,9 +2353,9 @@ function ivListHtml(){
   let h = ivTop('Inventory', seg + ivSearch('iv-q', items ? 'Find an ingredient' : bar ? 'Find a drink' : 'Find a dish', f.q, 'ivQ')) + '<div class="rw-pbody">';
   if(!IV.data) return h + ivWait() + '</div>';
   h += '<div id="iv-chips">'+ivChipsHtml()+'</div>' + ivSortRowHtml() + '<div id="iv-results">'+ivResultsHtml()+'</div></div>';
-  return h + '<div class="rw-pfoot iv-pfoot">'
-    + (items && IV.data.canEdit ? '<button type="button" class="m-btn quiet" onclick="ivGo(\'item\',{})">+ New ingredient</button>' : '')
-    + '<button type="button" class="m-save" onclick="ivGo(\'count\')">Count now</button></div>';
+  const foot = (items && IV.data.canEdit ? '<button type="button" class="m-btn quiet" onclick="ivGo(\'item\',{})">+ New ingredient</button>' : '')
+    + (IV.data.canCount ? '<button type="button" class="m-save" onclick="ivGo(\'count\')">Count now</button>' : '');
+  return h + (foot ? '<div class="rw-pfoot iv-pfoot">' + foot + '</div>' : '');
 }
 function ivTab(t){ if(IV.tab === t) return; IV.tab = t; ivPaintPage(true); }
 function ivRepaintList(){
@@ -2363,14 +2380,14 @@ function ivDishesMatch(skip){
   const f = IV.fd, q = mgNorm(f.q).trim();
   return IV.data.dishes.filter(d =>
     (!q || mgNorm(d.name).indexOf(q) >= 0)
-    && (skip === 'status' || f.status === 'all' || d.state === f.status)
+    && (skip === 'status' || f.status === 'all' || (f.status === 'check' ? !!(d.check && d.check.length) : d.state === f.status))
     && (f.show === 'all' || (!d.hidden && (f.show === 'menu' || (f.show === 'portions' ? !!d.stock : !d.itemIds.length && !d.stock)))));
 }
 function ivChipsHtml(){
   const items = IV.tab === 'items', f = items ? IV.fi : IV.fd, base = items ? ivItemsMatch('status') : ivDishesMatch('status');
-  const n = k => k === 'all' ? base.length : base.filter(x => x.state === k).length;
+  const n = k => k === 'all' ? base.length : k === 'check' ? base.filter(x => x.check && x.check.length).length : base.filter(x => x.state === k).length;
   const chip = (k, w) => '<button type="button" class="iv-chip '+k+(f.status === k ? ' on' : '')+'" aria-pressed="'+(f.status === k)+'" onclick="ivStatus(\''+k+'\')">'+w+' '+n(k)+'</button>';
-  let h = '<div class="iv-chips scroll" aria-label="Status">'+chip('all', 'All')+chip('out', 'Out')+chip('low', 'Low')+chip('ok', 'OK')+chip(items ? 'new' : 'none', 'Not counted')+'</div>';
+  let h = '<div class="iv-chips scroll" aria-label="Status">'+chip('all', 'All')+chip('out', 'Out')+chip('low', 'Low')+chip('ok', 'OK')+(items ? '' : chip('check', 'Check'))+chip(items ? 'new' : 'none', 'Not counted')+'</div>';
   if(items){
     const bp = ivItemsMatch('place'), pn = p => bp.filter(i => p === '—' ? !i.place : i.place === p).length;
     const pc = (p, w, c) => '<button type="button" class="iv-chip'+(f.place === p ? ' on' : '')+'" aria-pressed="'+(f.place === p)+'" onclick="ivPlace(\''+esc(p).replace(/'/g, '&#39;')+'\')">'+esc(w)+' '+c+'</button>';
@@ -2386,7 +2403,7 @@ function ivSortRowHtml(){
   const sorts = items ? [['place', 'Where it’s kept'], ['az', 'Name A–Z'], ['za', 'Name Z–A'], ['urgent', 'Most urgent first'], ['old', 'Counted longest ago'], ['added', 'Newest added']]
                       : [['part', 'Part of the menu'], ['az', 'Name A–Z'], ['za', 'Name Z–A'], ['urgent', 'Most urgent first']];
   const shows = items ? [['all', 'Every ingredient'], ['used', 'Used in a '+(bar ? 'drink' : 'dish')], ['unused', 'Not in any '+(bar ? 'drink' : 'dish')], ['menu', 'Filled from the menu'], ['hand', 'Added by hand']]
-                      : [['menu', 'On the menu'], ['portions', 'Counted by portions'], ['empty', 'Made with nothing yet'], ['all', 'Hidden ones too']];
+                      : [['menu', 'On the menu'], ['portions', 'Counted dishes'], ['empty', 'Made with nothing yet'], ['all', 'Hidden ones too']];
   return '<div class="iv-sortrow"><label class="iv-sel"><span>Sort</span><select id="iv-sort" onchange="ivSort(this.value)">'+opt(sorts, f.sort)+'</select></label>'
     + '<label class="iv-sel"><span>Show</span><select id="iv-show" onchange="ivShow(this.value)">'+opt(shows, f.show)+'</select></label></div>';
 }
@@ -2415,6 +2432,10 @@ function ivResultsHtml(){
   if(f.sort === 'az' || f.sort === 'za'){
     const s = list.slice().sort(ivByName); if(f.sort === 'za') s.reverse();
     groups = ivGroupsBy(s, x => ivLetter(x.name));
+  } else if(f.sort === 'urgent' && !items){                         // r92: Out, Low, Check (an ingredient), Not counted, OK
+    const g = d => d.state === 'out' ? 0 : d.state === 'low' ? 1 : d.check && d.check.length ? 2 : d.state === 'none' ? 3 : 4;
+    const W = ['Out', 'Low', 'Check an ingredient', 'Not counted today', 'OK'];
+    groups = ivGroupsBy(list.slice().sort((a, b) => g(a) - g(b) || ivFill(a.stock || {}) - ivFill(b.stock || {}) || ivByName(a, b)), d => W[g(d)], k => W.indexOf(k));
   } else if(f.sort === 'urgent') groups = ivStateGroups(list);
   else if(items && f.sort === 'old'){
     const s = list.slice().sort((a, b) => (a.countedAt ? 1 : 0) - (b.countedAt ? 1 : 0) || String(a.countedAt || '').localeCompare(String(b.countedAt || '')) || ivByName(a, b));
@@ -2461,23 +2482,28 @@ function ivItemRow(i, o){
     + ivBarHtml(i.qty, i.keep, i.warn, i.state) + '<span class="iv-meta">'+ivItemMeta(i, o.place)+'</span>' + (o.noUsed ? '' : ivUsedHtml(i.dishIds)) + '</button>';
 }
 function ivWhy(d){
-  const s = d.stock;
-  const ready = s ? (s.qty === null ? 'Not counted yet' : esc(ivAmt(s.qty, s.unit))+' ready') + (s.keep !== null ? ' · keep '+esc(ivFmt(s.keep)) : '') : '';
+  const s = d.stock, chk = ivCheckLine(d);
+  const sold = d.soldOut ? ' · <b class="iv-why">sold out on the menu</b>' : '';
   if((d.state === 'out' || d.state === 'low') && d.why.length){
-    const w = d.why[0], more = d.why.length > 1 ? ' · +'+(d.why.length - 1)+' more' : '';
-    const t = w.kind === 'portions' ? (w.state === 'out' ? 'None ready' : esc(ivAmt(w.qty, w.unit))+' ready') + (s && s.keep !== null ? ' · keep '+esc(ivFmt(s.keep)) : '')
-            : esc(w.name)+' is '+(w.state === 'out' ? 'out' : 'low ('+esc(ivAmt(w.qty, w.unit))+')');
-    return '<span class="iv-why'+(d.state === 'low' ? ' low' : '')+'">'+t+more+'</span>';
+    const w = d.why[0];
+    const t = (w.state === 'out' ? 'None left' : esc(ivLeft(w.qty, w.unit))) + (s && s.keep !== null ? ' · keep '+esc(ivFmt(s.keep)) : '');
+    return '<span class="iv-why'+(d.state === 'low' ? ' low' : '')+'">'+t+'</span>' + sold + (chk ? ' · '+chk : '');
   }
-  if(s) return ready;
-  if(d.state === 'ok') return 'All its ingredients are in';
-  const n = d.itemIds.length;
-  return n ? (n === 1 ? 'Its ingredient isn’t counted yet' : 'Its '+n+' ingredients aren’t counted yet') : 'Made with nothing yet';
+  if(s && s.qty !== null) return esc(ivLeft(s.qty, s.unit)) + (s.keep !== null ? ' · keep '+esc(ivFmt(s.keep)) : '') + sold + (chk ? ' · '+chk : '');
+  const base = s && s.lastQty !== null && s.lastQty !== undefined ? 'Not counted today · last: '+esc(ivLeft(s.lastQty, s.unit)) : 'Not counted today';
+  return (chk ? chk + ' · ' : '') + base + sold;
 }
+// r92: an ingredient that is out or low is a note on the dish, never "Out" (they leave it out or use something else)
+function ivCheckLine(d){
+  const c = d.check || [];
+  if(!c.length) return '';
+  return '<span class="iv-why low">Check: '+esc(c[0].name)+' is '+(c[0].state === 'out' ? 'out' : 'low')+(c.length > 1 ? ' +'+(c.length - 1) : '')+'</span>';
+}
+function ivLeft(q, unit){ return unit === 'portion' ? ivAmt(q, unit) : ivAmt(q, unit) + ' left'; }
 function ivDishRow(d){
   return '<button type="button" class="iv-drow" onclick="ivGo(\'dish\',{dishId:'+d.id+'})">'+ivThumb(d, 50)
-    + '<span class="iv-name">'+esc(d.name)+(d.hidden ? '<span class="iv-hid">Hidden</span>' : '')+'</span>'
-    + '<span class="iv-meta">'+ivWhy(d)+'</span>'+(d.state === 'none' ? '' : ivTag(d.state, d))+'</button>';
+    + '<span class="iv-name">'+esc(d.name)+(d.hidden ? '<span class="iv-hid">Hidden</span>' : '')+(d.soldOut ? '<span class="iv-hid sold">Sold out</span>' : '')+'</span>'
+    + '<span class="iv-meta">'+ivWhy(d)+'</span>'+(d.state !== 'none' ? ivTag(d.state, d) : d.check && d.check.length ? '<span class="iv-tag check">Check</span>' : '')+'</button>';
 }
 
 // ── 2 · one ingredient (managers change it; crew read it) ──
@@ -2494,7 +2520,7 @@ function ivItemHtml(){
       + ro('Keep in stock', esc(ivAmt(it.keep, it.unit) || '—'))+ro('Warn me at', esc(ivAmt(it.warn, it.unit) || '—'))+'</dl></div>' + last
       + '<div class="iv-grp">Used in <small>'+it.dishIds.length+'</small></div>'
       + (it.dishIds.length ? '<div class="iv-list">'+it.dishIds.map(id => ivDish(id)).filter(Boolean).sort(ivByName).map(ivDishRow).join('')+'</div>' : '<div class="iv-note">Not in any '+ivDishWord(1)+' yet.</div>')
-      + '<div class="iv-note">Only a manager can change an ingredient. You can count it: <b>Count now</b>.</div></div>';
+      + '<div class="iv-note">Only a manager can change an ingredient.'+(IV.data.canCount ? ' You can count it: <b>Count now</b>.' : '')+'</div></div>';
   }
   const places = ivPlaces(); if(dr.place && !st.newPlace && places.indexOf(dr.place) < 0) places.push(dr.place);
   const unitOpts = Object.keys(IV_UNIT_WORDS).filter(u => (D.units || []).indexOf(u) >= 0 || !D.units).map(u => '<option value="'+u+'"'+(dr.unit === u ? ' selected' : '')+'>'+IV_UNIT_WORDS[u]+'</option>').join('');
@@ -2556,7 +2582,7 @@ async function ivItemRemove(){
 // ── 3 · one dish (or drink): what it is made with, and its portions ──
 function ivDishSt(d){
   const s = d && d.stock;
-  return { sOn:undefined, sUnit: s ? s.unit : 'portion', sKeep: s ? ivFmt(s.keep) : '', sWarn: s ? ivFmt(s.warn) : '', err:null, busy:false };
+  return { sUnit: s ? s.unit : 'portion', sKeep: s ? ivFmt(s.keep) : '', sWarn: s ? ivFmt(s.warn) : '', err:null, busy:false };
 }
 function ivDishHtml(){
   const D = IV.data, d = ivDish(), bar = IV.side === 'bar';
@@ -2568,59 +2594,59 @@ function ivDishHtml(){
   h += '<div class="iv-dh" style="margin-top:'+(file ? '.2rem' : '.6rem')+'"><h2 class="iv-h">'+esc(d.name)+(d.hidden ? '<span class="iv-hid">Hidden</span>' : '')+'</h2>'+ivTag(d.state, d)+'</div>';
   const outs = d.why.filter(w => w.state === 'out'), lows = d.why.filter(w => w.state === 'low');
   const nm = w => w.kind === 'portions' ? 'its portions' : w.name, list = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
-  if(outs.length) h += '<div class="iv-alert out" role="status">'+(outs.length === 1 && outs[0].kind === 'portions' ? 'None ready right now: 0 '+esc(ivAmt(0, outs[0].unit).replace(/^0 /, ''))+'.'
-      : 'Can’t be made right now: '+esc(list(outs.map(nm)))+(outs.length === 1 ? ' is' : ' are')+' out.')+'</div>';
-  else if(lows.length) h += '<div class="iv-alert low" role="status">Running low: '+esc(list(lows.map(w => (w.kind === 'portions' ? 'portions' : w.name)+' ('+ivAmt(w.qty, w.unit)+')')))+'.</div>';
+  if(outs.length) h += '<div class="iv-alert out" role="status">None left (counted 0 today).'+(d.soldOut ? ' It’s <b>Sold out</b> on the guests’ menu until someone counts more, or tomorrow morning.' : '')+'</div>';
+  else if(lows.length) h += '<div class="iv-alert low" role="status">Running low: only '+esc(ivLeft(lows[0].qty, lows[0].unit))+'.</div>';
+  else if(d.soldOut) h += '<div class="iv-alert out" role="status"><b>Sold out</b> on the guests’ menu (a manager’s switch in Menu).</div>';
+  const chk = d.check || [];
+  if(chk.length) h += '<div class="iv-alert low" role="status">Check: '+esc(list(chk.map(w => w.name)))+(chk.length === 1 ? ' is ' : ' are ')+(chk.every(w => w.state === 'out') ? 'out' : chk.every(w => w.state === 'low') ? 'low' : 'out or low')
+    +'. The '+ivDishWord(1)+' stays on the menu: leave it out or use something else.</div>';
   const its = d.itemIds.map(ivItem).filter(Boolean).sort((a, b) => IV_RANK[a.state] - IV_RANK[b.state] || ivByName(a, b));
   h += '<div class="iv-grp">Made with <small>'+its.length+'</small></div>'
     + (its.length ? '<div class="iv-list">'+its.map(i => ivItemRow(i, { noUsed:true })).join('')+'</div>'
-                  : '<div class="iv-note" style="margin-top:0">Nothing yet. Choose what it’s made with, and it shows <b>Out</b> or <b>Low</b> when one of them is.</div>');
+                  : '<div class="iv-note" style="margin-top:0">Nothing yet. Choose what it’s made with, and it shows a note when one of them is out or low.</div>');
   if(D.canEdit) h += '<button type="button" class="iv-dchip add" style="margin-top:.6rem" onclick="ivGo(\'pick\',{mode:\'links\'})">'+(its.length ? 'Change what it’s made with' : '+ Choose what it’s made with')+'</button>';
-  h += '<div class="iv-grp">Portions ready</div>' + ivStockHtml(d)
+  h += '<div class="iv-grp">How many are left</div>' + ivStockHtml(d)
     + '<div class="iv-note">Only Inventory changes: the menu stays as it is. Use <b>Sold out</b> in the '+ivDishWord(1)+' if you want guests to see it.</div></div>';
   return h;
 }
 function ivStockHtml(d){
-  const s = d.stock, st = IV.st, on = st.sOn !== undefined ? st.sOn : !!s;
-  const last = s && s.qty !== null ? '<div class="iv-help">Last count: <b>'+esc(ivAmt(s.qty, s.unit))+'</b> · '+esc(ivWhen(s.countedAt))+(s.countedBy ? ' · '+esc(s.countedBy) : '')+'</div>' : '';
-  if(!IV.data.canEdit){
-    return '<div class="iv-box">'+(s ? '<b>Counted by '+esc((IV_DISH_UNIT_WORDS[s.unit] || s.unit).toLowerCase())+'</b>'
-      + (s.keep !== null ? ' · keep '+esc(ivFmt(s.keep)) : '')+(s.warn !== null ? ' · warn at '+esc(ivFmt(s.warn)) : '') + last
-      : 'Not counted by portions: it’s made to order.')+'</div>';
-  }
-  let h = '<div class="iv-box"><div class="iv-sw" onclick="ivStockToggle()"><div><b>Count it by portions</b><div class="iv-help" style="margin-top:.15rem">For '+(IV.side === 'bar' ? 'drinks made ahead, like a batch of sangria' : 'dishes made ahead, like flan or empanadas')+'. Off for '+ivDishWord(2)+' made to order.</div></div>'
-    + '<button type="button" class="iv-tog'+(on ? ' on' : '')+'" role="switch" aria-checked="'+on+'" aria-label="Count it by portions"'+(st.busy ? ' disabled' : '')+'></button></div>';
-  if(on){
+  const s = d.stock, st = IV.st, D = IV.data, warnAt = s ? s.warnAt : (D.dishWarn || 5);
+  const today = s && s.qty !== null
+    ? 'Today: <b>'+esc(ivLeft(s.qty, s.unit))+'</b> · '+esc(ivWhen(s.countedAt))+(s.countedBy ? ' · '+esc(s.countedBy) : '')
+    : 'Not counted today.'+(s && s.lastQty !== null && s.lastQty !== undefined ? ' Last: <b>'+esc(ivLeft(s.lastQty, s.unit))+'</b> · '+esc(ivWhen(s.lastAt))+(s.lastBy ? ' · '+esc(s.lastBy) : '') : '');
+  let h = '<div class="iv-box"><div class="iv-today">'+today+'</div>'
+    + '<div class="iv-help">'+(warnAt > 0 ? 'Low at '+esc(ivFmt(warnAt))+' or fewer.' : 'Never Low.')+' At 0 it’s Sold out on the guests’ menu, by itself, until someone counts more. The number clears every morning at '+(D.resetHour || 6)+'.</div>';
+  if(D.canCount) h += '<button type="button" class="iv-dchip add" style="margin-top:.6rem" onclick="ivCountDish('+d.id+')">'+(s && s.qty !== null ? 'Change how many are left' : 'Count how many are left')+'</button>';
+  if(D.canEdit){
     const opts = Object.keys(IV_DISH_UNIT_WORDS).map(u => '<option value="'+u+'"'+(st.sUnit === u ? ' selected' : '')+'>'+IV_DISH_UNIT_WORDS[u]+'</option>').join('');
-    h += '<label class="iv-lab" for="iv-s-unit" style="margin-top:.9rem">Counted in</label><select class="iv-in" id="iv-s-unit" onchange="IV.st.sUnit=this.value">'+opts+'</select>'
-      + '<div class="iv-2"><div><label class="iv-lab" for="iv-s-keep">Keep ready</label><input class="iv-in" id="iv-s-keep" inputmode="decimal" autocomplete="off" value="'+esc(st.sKeep)+'" oninput="IV.st.sKeep=this.value"></div>'
-      + '<div><label class="iv-lab" for="iv-s-warn">Warn me at</label><input class="iv-in" id="iv-s-warn" inputmode="decimal" autocomplete="off" value="'+esc(st.sWarn)+'" oninput="IV.st.sWarn=this.value"></div></div>'
-      + last + (st.err ? '<div class="iv-err" role="alert">'+esc(st.err)+'</div>' : '')
-      + '<button type="button" class="m-save iv-wide" style="margin-top:.8rem" id="iv-s-save" onclick="ivStockSend(true)"'+(st.busy ? ' disabled' : '')+'>'+(st.busy ? 'Saving…' : s ? 'Save' : 'Start counting it')+'</button>';
+    h += '<div class="iv-2" style="margin-top:.4rem"><div><label class="iv-lab" for="iv-s-warn">Warn me at</label><input class="iv-in" id="iv-s-warn" inputmode="decimal" autocomplete="off" placeholder="'+esc(ivFmt(D.dishWarn || 5))+'" value="'+esc(st.sWarn)+'" oninput="IV.st.sWarn=this.value"></div>'
+      + '<div><label class="iv-lab" for="iv-s-keep">Keep (optional)</label><input class="iv-in" id="iv-s-keep" inputmode="decimal" autocomplete="off" value="'+esc(st.sKeep)+'" oninput="IV.st.sKeep=this.value"></div></div>'
+      + '<label class="iv-lab" for="iv-s-unit">Counted in</label><select class="iv-in" id="iv-s-unit" onchange="IV.st.sUnit=this.value">'+opts+'</select>'
+      + '<div class="iv-help">Empty “Warn me at”: '+esc(ivFmt(D.dishWarn || 5))+'. Write 0 for no Low.</div>'
+      + (st.err ? '<div class="iv-err" role="alert">'+esc(st.err)+'</div>' : '')
+      + '<button type="button" class="m-save iv-wide" style="margin-top:.8rem" id="iv-s-save" onclick="ivStockSend(true)"'+(st.busy ? ' disabled' : '')+'>'+(st.busy ? 'Saving…' : 'Save')+'</button>'
+      + (s ? '<button type="button" class="iv-remove" style="margin-top:.6rem" onclick="ivStockOff()">Stop counting this '+ivDishWord(1)+'</button>' : '');
   } else if(st.err) h += '<div class="iv-err" role="alert">'+esc(st.err)+'</div>';
   return h + '</div>';
 }
-async function ivStockToggle(){
-  const d = ivDish(), st = IV.st;
-  if(!d || st.busy) return;
-  const on = st.sOn !== undefined ? st.sOn : !!d.stock;
-  if(!on){ st.sOn = true; st.err = null; ivPaintPage(); return; }
-  if(!d.stock){ st.sOn = false; st.err = null; ivPaintPage(); return; }
-  if(!confirm('Stop counting '+d.name+' by portions? Its past counts are kept.')) return;
-  await ivStockSend(false);
+function ivStockOff(){
+  const d = ivDish();
+  if(!d || !confirm('Stop counting '+d.name+'? Its past counts are kept.')) return;
+  ivStockSend(false);
 }
+function ivCountDish(id){ const d = ivDish(id); ivGo('count', { qd: d ? d.name : '' }); }
 async function ivStockSend(on){
   const d = ivDish(), st = IV.st;
   if(!d || st.busy) return;
   const keep = ivQty(st.sKeep), warn = ivQty(st.sWarn);
   if(on){
-    st.err = keep === undefined || warn === undefined ? 'Keep ready and Warn me at: a number from 0 to 100,000.' : keep !== null && warn !== null && warn > keep ? '“Warn me at” can’t be more than “Keep ready”.' : null;
+    st.err = keep === undefined || warn === undefined ? 'Warn me at and Keep: a number from 0 to 100,000.' : keep !== null && warn !== null && warn > keep ? '“Warn me at” can’t be more than “Keep”.' : null;
     if(st.err){ ivPaintPage(); return; }
   }
   st.busy = true; st.err = null; ivPaintPage();
   try{
     await rvApi(on ? { action:'staff_inv_stock_save', dishId:d.id, on:true, unit:st.sUnit, keep, warn } : { action:'staff_inv_stock_save', dishId:d.id, on:false });
-    showToast(on ? 'Saved.' : 'Not counted by portions any more.');
+    showToast(on ? 'Saved.' : 'Not counted any more.');
     await ivLoad();
     if(IV.page === 'dish' && IV.dishId === d.id){ IV.st = ivDishSt(ivDish()); ivPaintPage(); }
     ivSummaryLoad(true);
@@ -2692,21 +2718,25 @@ async function ivPickDone(){
 }
 
 // ── 5 · Count now: the dishes counted by portions, then the ingredients, by where they're kept ──
-function ivCountSt(){
-  const has = IV.data.dishes.some(d => d.stock && !d.hidden);
-  return { tab: has ? 'dishes' : 'items', place:'', q:'', items:{}, dishes:{}, bad:{}, err:null, busy:false, leave:false };
+function ivCountSt(o){
+  const has = IV.data.dishes.some(d => !d.hidden);                    // r91: every dish on the menu can be counted ("3 left")
+  const dishes = {};                                                   // today's numbers: the chef changes them as plates go out
+  IV.data.dishes.forEach(d => { if(d.stock && d.stock.qty !== null) dishes[d.id] = ivFmt(d.stock.qty); });
+  return { tab: has ? 'dishes' : 'items', place:'', q:'', qd:(o && o.qd) || '', items:{}, dishes, bad:{}, err:null, busy:false, leave:false,
+           ds:{}, dsTimer:null, dsBusy:false, dirty:false };
 }
+function ivCountDishes(){ return IV.data.dishes.filter(d => !d.hidden); }
 function ivTyped(v){ return v !== undefined && v !== null && String(v).trim() !== ''; }
-function ivCountN(){ const st = IV.st; if(!st || !st.items) return 0; return Object.keys(st.items).filter(k => ivTyped(st.items[k])).length + Object.keys(st.dishes).filter(k => ivTyped(st.dishes[k])).length; }
+function ivCountN(){ const st = IV.st; if(!st || !st.items) return 0; return Object.keys(st.items).filter(k => ivTyped(st.items[k])).length; }   // r91: dishes save by themselves
 function ivCountHtml(){
   const D = IV.data, st = IV.st;
   if(!D || !st) return ivTop('Count now') + '<div class="rw-pbody">'+ivWait()+'</div>';
-  const stockDishes = D.dishes.filter(d => d.stock && !d.hidden), items = st.tab === 'items';
+  const stockDishes = ivCountDishes(), items = st.tab === 'items';
   const typed = m => Object.keys(m).filter(k => ivTyped(m[k])).length;
   const seg = stockDishes.length ? '<div class="iv-seg" role="tablist">'
-    + '<button type="button" role="tab" class="'+(items ? '' : 'on')+'" aria-selected="'+!items+'" onclick="ivCountTab(\'dishes\')">'+(IV.side === 'bar' ? 'Drinks' : 'Dishes')+(typed(st.dishes) ? '<small>'+typed(st.dishes)+'</small>' : '')+'</button>'
+    + '<button type="button" role="tab" class="'+(items ? '' : 'on')+'" aria-selected="'+!items+'" onclick="ivCountTab(\'dishes\')">'+(IV.side === 'bar' ? 'Drinks' : 'Dishes')+'</button>'
     + '<button type="button" role="tab" class="'+(items ? 'on' : '')+'" aria-selected="'+items+'" onclick="ivCountTab(\'items\')">Ingredients'+(typed(st.items) ? '<small>'+typed(st.items)+'</small>' : '')+'</button></div>' : '';
-  let h = ivTop('Count now', seg + (items ? ivSearch('iv-cq', 'Find an ingredient', st.q, 'ivCountQ') : '')) + '<div class="rw-pbody">';
+  let h = ivTop('Count now', seg + (items ? ivSearch('iv-cq', 'Find an ingredient', st.q, 'ivCountQ') : ivSearch('iv-cqd', IV.side === 'bar' ? 'Find a drink' : 'Find a dish', st.qd, 'ivCountQd'))) + '<div class="rw-pbody">';
   if(st.leave){
     const n = ivCountN();
     h += '<div class="iv-leave" role="alert"><b>Leave without saving? '+n+' '+(n === 1 ? 'count' : 'counts')+' you typed will be lost.</b>'
@@ -2720,23 +2750,27 @@ function ivCountHtml(){
   h += '<div class="iv-sum" id="iv-csum" style="margin-top:.6rem">'+ivCountSumHtml()+'</div><div class="iv-prog"><i id="iv-cprog" style="width:'+ivCountPct()+'%"></i></div>'
     + '<div id="iv-clist">'+ivCountListHtml()+'</div>' + (st.err ? '<div class="iv-err" role="alert">'+esc(st.err)+'</div>' : '')
     + '<div class="iv-note">'+(items ? 'Count what’s there now. Leave a row empty to keep its last count.'
-        : 'Only the '+ivDishWord(2)+' counted by portions are here. Then <b>Ingredients</b>, by where they’re kept.')+'</div></div>';
+        : 'How many of each '+ivDishWord(1)+' '+(IV.side === 'bar' ? 'the bar' : 'the kitchen')+' can still make. <b>Each number saves by itself.</b> Low at '+esc(ivFmt(D.dishWarn || 5))+' or fewer. <b>At 0 the '+ivDishWord(1)+' is Sold out on the menu</b>, and it comes back when you count more. The numbers clear every morning at '+(D.resetHour || 6)+'.')+'</div></div>';
   const n = ivCountN();
-  return h + '<div class="rw-pfoot iv-pfoot"><button type="button" class="m-save" id="iv-csave" onclick="ivCountSave()"'+(n && !st.busy ? '' : ' disabled')+'>'+ivCountWord(n)+'</button></div>';
+  return h + '<div class="rw-pfoot iv-pfoot">' + (items
+    ? '<button type="button" class="m-save" id="iv-csave" onclick="ivCountSave()"'+(n && !st.busy ? '' : ' disabled')+'>'+ivCountWord(n)+'</button>'
+    : '<span class="iv-autosave" id="iv-dsnote">'+ivDishSaveNote()+'</span><button type="button" class="m-save" onclick="ivBack()">Done</button>') + '</div>';
 }
 function ivCountWord(n){ return IV.st && IV.st.busy ? 'Saving…' : n ? 'Save the count ('+n+')' : 'Save the count'; }
-function ivCountIds(){ const D = IV.data, st = IV.st; return st.tab === 'items' ? D.items.map(i => i.id) : D.dishes.filter(d => d.stock && !d.hidden).map(d => d.id); }
+function ivCountIds(){ const D = IV.data, st = IV.st; return st.tab === 'items' ? D.items.map(i => i.id) : ivCountDishes().map(d => d.id); }
 function ivCountSumHtml(){
   const st = IV.st, ids = ivCountIds(), m = st.tab === 'items' ? st.items : st.dishes, done = ids.filter(id => ivTyped(m[id])).length;
-  return '<b>'+done+' of '+ids.length+'</b> counted' + (st.tab === 'dishes' ? ' · only the '+ivDishWord(2)+' counted by portions are here' : '');
+  return '<b>'+done+' of '+ids.length+'</b> counted'+(st.tab === 'items' ? '' : ' today');
 }
 function ivCountPct(){ const st = IV.st, ids = ivCountIds(), m = st.tab === 'items' ? st.items : st.dishes; return ids.length ? Math.round(ids.filter(id => ivTyped(m[id])).length / ids.length * 100) : 0; }
 function ivCountListHtml(){
   const D = IV.data, st = IV.st, q = mgNorm(st.q).trim();
   if(st.tab === 'dishes'){
-    const list = D.dishes.filter(d => d.stock && !d.hidden);
-    list.sort(ivPartCmp(ivParts()));
-    return '<div class="iv-list">'+list.map(d => ivCountRow('d', d.id, d.name, d.stock.unit, d.stock.qty, d.stock.keep, ivThumb(d, 44))).join('')+'</div>';
+    const qd = mgNorm(st.qd || '').trim(), at = ivParts();
+    const list = ivCountDishes().filter(d => !qd || mgNorm(d.name).indexOf(qd) >= 0).sort(ivPartCmp(at));
+    if(!list.length) return '<div class="iv-empty">Nothing called “'+esc(String(st.qd || '').trim())+'”.</div>';
+    return ivGroupsBy(list, x => (at[x.id] || {}).label || 'Other').map(g => '<div class="iv-grp">'+esc(g.label)+' <small>'+g.list.length+'</small></div><div class="iv-list">'
+      + g.list.map(d => ivCountRow('d', d.id, d.name, d.stock ? d.stock.unit : 'portion', d.stock ? d.stock.qty : null, d.stock ? d.stock.keep : null, ivThumb(d, 44), d)).join('')+'</div>').join('');
   }
   const list = D.items.filter(i => (!q || mgNorm(i.name).indexOf(q) >= 0) && (!st.place || i.place === st.place)).sort(ivByName);
   if(!D.items.length) return '<div class="iv-empty">No ingredients yet.'+(D.canEdit ? ' Add them in <b>Inventory → Ingredients</b>.' : '')+'</div>';
@@ -2745,18 +2779,85 @@ function ivCountListHtml(){
   return ivGroupsBy(list, x => x.place || 'No place yet', k => { const i = P.indexOf(k); return i < 0 ? 999 : i; })
     .map(g => '<div class="iv-grp">'+esc(g.label)+' <small>'+g.list.length+'</small></div><div class="iv-list">'+g.list.map(i => ivCountRow('i', i.id, i.name, i.unit, i.qty, i.keep)).join('')+'</div>').join('');
 }
-function ivCountRow(k, id, name, unit, qty, keep, thumb){
+function ivCountRow(k, id, name, unit, qty, keep, thumb, dish){
   const st = IV.st, v = (k === 'i' ? st.items : st.dishes)[id], done = ivTyped(v), bad = st.bad[k + id];
-  const meta = (qty === null ? 'Not counted yet' : 'Last count: '+esc(ivAmt(qty, unit))) + (keep !== null && keep !== undefined ? ' · keep '+esc(ivFmt(keep)) : '');
+  const meta = k === 'd' ? ivDishRowMeta(id, dish)
+    : (qty === null ? 'Not counted yet' : 'Last count: '+esc(ivAmt(qty, unit))) + (keep !== null && keep !== undefined ? ' · keep '+esc(ivFmt(keep)) : '');
   return '<div class="iv-crow'+(thumb ? ' has-th' : '')+(done ? ' done' : '')+(bad ? ' bad' : '')+'" id="iv-cr-'+k+id+'">'+(thumb || '')
     + '<span class="iv-name">'+esc(name)+'</span>'
     + '<span class="iv-step"><button type="button" aria-label="One less" onclick="ivStep(\''+k+'\','+id+',-1)">−</button>'
     + '<label class="iv-num"><input id="iv-c-'+k+id+'" type="text" inputmode="decimal" autocomplete="off" value="'+esc(v || '')+'" aria-label="'+esc(name)+', '+esc(IV_UNIT_WORDS[unit] || unit)+'" oninput="ivCountIn(\''+k+'\','+id+',this.value)"><small>'+esc(IV_SHORT[unit] || unit)+'</small></label>'
     + '<button type="button" aria-label="One more" onclick="ivStep(\''+k+'\','+id+',1)">+</button></span>'
-    + '<span class="iv-meta">'+meta+'</span></div>';
+    + '<span class="iv-meta" id="iv-cm-'+k+id+'">'+meta+'</span></div>';
 }
+// a dish's line in Count now: saving, saved, not saved, or what's known (r91)
+function ivDishRowMeta(id, d){
+  const st = IV.st, x = st.ds[id], s = d && d.stock;
+  if(x && x.state === 'saving') return '<span class="iv-saving">Saving…</span>';
+  if(x && x.state === 'error') return '<span class="iv-why">Not saved: '+esc(x.error)+'</span>';
+  if(x && x.state === 'wait') return 'Saves in a moment…';
+  if(s && s.qty !== null) return '<span class="iv-saved">Saved ✓</span> '+esc(ivWhen(s.countedAt).replace(/^Today · /, ''))+(s.countedBy ? ' · '+esc(s.countedBy) : '')
+    + (d.soldOut ? ' · <b class="iv-why">Sold out on the menu</b>' : '');
+  if(s && s.lastQty !== null && s.lastQty !== undefined) return 'Not counted today · last: '+esc(ivLeft(s.lastQty, s.unit));
+  return 'Not counted today';
+}
+function ivDishSaveNote(){
+  const st = IV.st, v = st && st.ds ? Object.keys(st.ds).map(k => st.ds[k].state) : [];
+  if(v.indexOf('error') >= 0) return '<span class="iv-why">A number was not saved.</span>';
+  if(v.indexOf('saving') >= 0 || v.indexOf('wait') >= 0) return 'Saving…';
+  return 'Each number saves by itself.';
+}
+function ivDishPaint(id){
+  const m = document.getElementById('iv-cm-d'+id); if(m) m.innerHTML = ivDishRowMeta(id, ivDish(id));
+  const n = document.getElementById('iv-dsnote'); if(n) n.innerHTML = ivDishSaveNote();
+}
+// the chef's numbers: saved a moment after the last change (one request for all that changed)
+function ivDishQueue(id, now){
+  const st = IV.st, v = st.dishes[id];
+  if(!ivTyped(v)){ delete st.ds[id]; ivDishPaint(id); return; }
+  const q = ivQty(v);
+  if(q === undefined || q === null){ st.ds[id] = { state:'error', error:'a number from 0 to 100,000' }; ivDishPaint(id); return; }
+  st.ds[id] = { state:'wait', qty:q }; ivDishPaint(id);
+  clearTimeout(st.dsTimer); st.dsTimer = setTimeout(() => ivDishSend(st), now ? 0 : 900);
+}
+async function ivDishSend(st){
+  if(st.dsBusy){ clearTimeout(st.dsTimer); st.dsTimer = setTimeout(() => ivDishSend(st), 400); return; }
+  const ids = Object.keys(st.ds).filter(k => st.ds[k].state === 'wait');
+  if(!ids.length) return;
+  const sent = ids.map(k => ({ id:Number(k), qty:st.ds[k].qty }));
+  ids.forEach(k => { st.ds[k].state = 'saving'; if(IV.st === st) ivDishPaint(k); });
+  st.dsBusy = true;
+  try{
+    const r = await rvApi({ action:'staff_inv_count_save', side: IV.side, items:[], dishes: sent });
+    st.dirty = true;
+    sent.forEach(x => {
+      const d = ivDish(x.id);
+      if(d){ d.stock = Object.assign({ unit:'portion', keep:null, warn:null, warnAt:(IV.data.dishWarn || 5), lastQty:null }, d.stock || {}, { qty:x.qty, countedAt:r.at, countedBy:r.by }); }
+      if(st.ds[x.id] && st.ds[x.id].state === 'saving' && st.ds[x.id].qty === x.qty) delete st.ds[x.id];
+    });
+    // r92: a 0 sold it out on the menu; a number above 0 brought it back (the Manager's Menu list shows it too)
+    const flip = (ids, on) => (ids || []).forEach(id => { const d = ivDish(id); if(d) d.soldOut = on; const row = rowFor(id); if(row) row.sold_out_until = on ? r.at : null; });
+    flip(r.soldOut, true); flip(r.back, false);
+    const nm = ids => (ids || []).map(ivDishName).filter(Boolean).join(', ');
+    const said = [r.soldOut && r.soldOut.length ? 'Sold out on the menu: '+nm(r.soldOut)+'.' : '', r.back && r.back.length ? 'Back on the menu: '+nm(r.back)+'.' : '',
+                  !(r.soldOut && r.soldOut.length) && r.low ? r.low+' low'+(r.told ? ': the managers got a notification.' : '.') : ''].filter(Boolean).join(' ');
+    if(said) showToast(said);
+  }catch(e){
+    sent.forEach(x => { if(st.ds[x.id] && st.ds[x.id].state === 'saving') st.ds[x.id] = { state:'error', error:e.message, qty:x.qty }; });
+  }
+  st.dsBusy = false;
+  if(IV.st === st) sent.forEach(x => ivDishPaint(x.id));
+  if(Object.keys(st.ds).some(k => st.ds[k].state === 'wait')) ivDishSend(st);
+}
+function ivDishFlush(){ const st = IV.st; if(st && st.ds && Object.keys(st.ds).some(k => st.ds[k].state === 'wait')){ clearTimeout(st.dsTimer); ivDishSend(st); } }
 function ivCountIn(k, id, v){
   const st = IV.st; (k === 'i' ? st.items : st.dishes)[id] = v; delete st.bad[k + id];
+  if(k === 'd'){                                                     // r91: a dish saves by itself
+    const row = document.getElementById('iv-cr-d'+id); if(row) row.classList.toggle('done', ivTyped(v));
+    const s = document.getElementById('iv-csum'), p = document.getElementById('iv-cprog');
+    if(s) s.innerHTML = ivCountSumHtml(); if(p) p.style.width = ivCountPct()+'%';
+    ivDishQueue(id); return;
+  }
   const row = document.getElementById('iv-cr-'+k+id); if(row){ row.classList.toggle('done', ivTyped(v)); row.classList.remove('bad'); }
   const s = document.getElementById('iv-csum'), p = document.getElementById('iv-cprog'), b = document.getElementById('iv-csave'), n = ivCountN();
   if(s) s.innerHTML = ivCountSumHtml(); if(p) p.style.width = ivCountPct()+'%';
@@ -2770,22 +2871,23 @@ function ivStep(k, id, d){
   const f = document.getElementById('iv-c-'+k+id); if(f) f.value = ivFmt(next);
   ivCountIn(k, id, ivFmt(next));
 }
-function ivCountTab(t){ if(IV.st.tab === t) return; IV.st.tab = t; IV.st.leave = false; ivPaintPage(true); }
+function ivCountTab(t){ if(IV.st.tab === t) return; ivDishFlush(); IV.st.tab = t; IV.st.leave = false; ivPaintPage(true); }
 function ivCountPlace(p){ IV.st.place = IV.st.place === p ? '' : p; ivPaintPage(true); }
 function ivCountQ(v){ IV.st.q = v; const l = document.getElementById('iv-clist'); if(l) l.innerHTML = ivCountListHtml(); }
-function ivCountLeave(){ IV.st.items = {}; IV.st.dishes = {}; IV.st.leave = false; ivBack(); }
+function ivCountQd(v){ IV.st.qd = v; const l = document.getElementById('iv-clist'); if(l) l.innerHTML = ivCountListHtml(); }
+function ivCountLeave(){ IV.st.items = {}; IV.st.leave = false; ivBack(); }
 async function ivCountSave(){
   const st = IV.st;
   if(!st || st.busy) return;
   const items = [], dishes = [], bad = {};
-  [['i', st.items, items], ['d', st.dishes, dishes]].forEach(([k, m, out]) => Object.keys(m).forEach(id => {
+  [['i', st.items, items]].forEach(([k, m, out]) => Object.keys(m).forEach(id => {          // r91: the dishes save by themselves
     if(!ivTyped(m[id])) return;
     const q = ivQty(m[id]);
     if(q === undefined || q === null) bad[k + id] = 1; else out.push({ id:Number(id), qty:q });
   }));
   if(Object.keys(bad).length){
     st.bad = bad; st.err = 'Check the numbers in red: each count is a number from 0 to 100,000.';
-    if(!Object.keys(bad).some(x => x.charAt(0) === (st.tab === 'items' ? 'i' : 'd'))) st.tab = st.tab === 'items' ? 'dishes' : 'items';
+    st.tab = 'items';
     ivPaintPage(); return;
   }
   if(!items.length && !dishes.length) return;
@@ -3223,7 +3325,8 @@ function dishGroupsHtml(rows, countOnly){
     + mgSidePic(s === 'drinks' ? 'bartenders-pick' : 'chefs-pick', ic)+'<span class="mg-side-name">'+name+'</span><small>'+n+'</small></button>';
   const sides = '<div class="mg-side" role="tablist" aria-label="Food or drinks">'+btn('food', '🍽️', 'Food', mgCount(G.food))+btn('drinks', '🍸', 'Drinks', mgCount(G.drinks))+'</div>';
   if(countOnly) return sides + (ivCardHtml(side) || '<div class="m-empty">'+(IV.denied ? 'Counting the inventory is off for you. A manager can turn it on in Team → People.' : IV.notReady ? 'The inventory is not set up yet.' : 'Loading the inventory…')+'</div>')
-    + '<div class="iv-note" style="margin:0 .3rem 1.2rem">You count the inventory here. The managers change the menu and what each dish is made with.</div>';
+    + '<div class="iv-note" style="margin:0 .3rem 1.2rem">'+(IV.sum && IV.sum.canCount ? 'You count the inventory here. The managers change the menu and what each dish is made with.'
+        : 'What’s left and what’s out, for the whole team. The chef and the managers count it.')+'</div>';
   return '<label class="mg-search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>'
     + '<input id="mg-q" type="search" placeholder="Find a dish or a drink" autocomplete="off" value="'+esc(MG_Q)+'" oninput="mgSearch(this.value)"></label>'
     + sides + ivCardHtml(side)                                                       // r90: the Inventory card, under Food | Drinks
@@ -3675,7 +3778,7 @@ function dishCard(d){
     +   '<span class="m-dish-caret">&#9656;</span>'
     + '</div>'
     + '<div class="m-dish-body">'
-    +   switchRow(d.id,'sold_out',soldOut,'Sold out','Comes off the menu as sold out and stays that way until you switch it back. Nothing resets it overnight.',true)
+    +   switchRow(d.id,'sold_out',soldOut,'Sold out','Comes off the menu as sold out and stays that way until you switch it back. Nothing resets it overnight. (When the chef counts it at 0 in Inventory, it is sold out by itself and comes back by itself.)',true)
     +   switchRow(d.id,'is_hidden',!!d.is_hidden,'Hidden from the menu','Nobody sees this dish on the site at all. Use it for a dish that is off for the season.',false)
     +   (isDrinkRow(d)
           ? (DRINKS_READY ? switchRow(d.id,'is_bartenders_pick',!!d.is_bartenders_pick,'Bartender\'s Pick','Only one drink at a time. It opens the drinks\' carousel on the menu, in its own cave. Turning this on takes it off whichever drink has it now.',false) : '')
