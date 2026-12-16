@@ -83,7 +83,7 @@ export default async function handler(req, res) {
   // r90: may this person count the inventory there? Owners, managers and the platform admin always; crew when their own
   // switch or their position says "Counts the inventory" (migration 55; before it, no).
   const crewAt = restaurants.filter((r) => r.role === 'crew').map((r) => Number(r.id));
-  restaurants.forEach((r) => { r.canCount = r.level >= LEVEL.manager; });
+  restaurants.forEach((r) => { r.canCount = r.level >= LEVEL.manager; r.invSee = r.level >= LEVEL.manager; });   // r91: invSee — everyone on the team sees what's left
   if (crewAt.length) {
     const mine = await sb(`/restaurant_roles?taster_id=eq.${Number(access.tasterId)}&restaurant_id=in.(${crewAt.join(',')})&select=restaurant_id,own_count,position_id`);
     if (mine.ok && Array.isArray(mine.data)) {
@@ -91,7 +91,7 @@ export default async function handler(req, res) {
       const pos = posIds.length ? await sb(`/staff_positions?id=in.(${posIds.join(',')})&archived_at=is.null&select=id,can_count`) : { ok: true, data: [] };
       const counts = new Set((pos.ok && Array.isArray(pos.data) ? pos.data : []).filter((p) => p.can_count === true).map((p) => Number(p.id)));
       const yes = new Set(mine.data.filter((x) => x.own_count === true || counts.has(Number(x.position_id))).map((x) => Number(x.restaurant_id)));
-      restaurants.forEach((r) => { if (r.role === 'crew') r.canCount = yes.has(Number(r.id)); });
+      restaurants.forEach((r) => { if (r.role === 'crew') { r.canCount = yes.has(Number(r.id)); r.invSee = true; } });
     }
   }
 

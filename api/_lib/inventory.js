@@ -27,9 +27,13 @@ export const PLACES = { kitchen: ['Walk-in cooler', 'Freezer', 'Dry storage'], b
 const NOT_READY = { error: 'Inventory is not set up yet: migration 55 has not been run.', reason: 'migration' };
 const MAX_QTY = 100000;
 const MAX_COUNT_ROWS = 600;
+// r91 (Sebastian, 15 Dec): the chef counts the dishes too ("we only have three steak frites left"). A counted dish is
+// Low at 5 or fewer unless a manager sets "Warn me at"; the dish counts clear every morning at 6 (the restaurant's time).
+export const DISH_WARN = 5;
+export const RESET_HOUR = 6;
 const ITEM_COLS = 'id,side,name,place,unit,keep_qty,warn_qty,qty,counted_at,counted_name,from_menu,created_at';
 const STOCK_COLS = 'dish_id,unit,keep_qty,warn_qty,qty,counted_at,counted_name';
-const DISH_COLS = 'id,name,restaurant_category,drink_kind,menu,is_hidden,image,image_open,sort_order';
+const DISH_COLS = 'id,name,restaurant_category,drink_kind,menu,is_hidden,image,image_open,sort_order,sold_out_until';
 
 // ── small helpers ────────────────────────────────────────────────────────────────
 const cleanSide = (v) => (v === 'bar' || v === 'drinks' ? 'bar' : v === 'kitchen' || v === 'food' ? 'kitchen' : null);
@@ -69,29 +73,83 @@ export function stateOf(row) {
   return 'ok';
 }
 const RANK = { out: 3, low: 2, ok: 1, new: 0, none: 0 };
+// a dish's own count: Low at "Warn me at", or at 5 or fewer when it isn't set (0 there: never Low, only Out)
+export function stockStateOf(s) {
+  return stateOf({ qty: s.qty, warn_qty: s.warn_qty === null || s.warn_qty === undefined ? DISH_WARN : s.warn_qty });
+}
 
-// A dish: Out or Low because of what it is made with or its portions; OK when what is counted is fine; 'none' when
-// nothing about it is counted yet (or it is made with nothing the inventory knows).
+// the start of the restaurant's day: 6:00 in its time zone (before 6 in the morning it is still yesterday's day)
+function offsetMin(tz, date) {
+  const p = {};
+  new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    .formatToParts(date).forEach((x) => { if (x.type !== 'literal') p[x.type] = Number(x.value); });
+  return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second) - date.getTime()) / 60000);
+}
+export function dayStart(tz, now = new Date()) {
+  let zone = tz;
+  try { new Intl.DateTimeFormat('en-US', { timeZone: zone }); } catch (e) { zone = 'America/New_York'; }
+  const local = new Date(now.getTime() + offsetMin(zone, now) * 60000);
+  let day = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
+  if (local.getUTCHours() < RESET_HOUR) day -= 864e5;
+  const wall = day + RESET_HOUR * 3600e3;
+  const first = wall - offsetMin(zone, new Date(wall)) * 60000;
+  return new Date(wall - offsetMin(zone, new Date(first)) * 60000);
+}
+
+// A dish: Out, Low or OK from the chef's count today; 'none' when it isn't counted today.
+// r92 (Sebastian, 15 Dec): "if they don't have some ingredient they just don't use it or use something else" —
+// an ingredient that is out or low never makes a dish Out; it is only a note on the dish ("check").
 export function dishState(dishId, linksByDish, itemsById, stock) {
-  const why = [];
+  const why = [], check = [];
   let state = 'none';
-  const lift = (s) => { if (RANK[s] > RANK[state] || (state === 'none' && s === 'ok')) state = s; };
-  const st = stock ? stateOf(stock) : null;
-  if (st && st !== 'new') { lift(st); if (st === 'out' || st === 'low') why.push({ kind: 'portions', state: st, qty: num(stock.qty), unit: stock.unit }); }
+  const st = stock ? stockStateOf(stock) : null;
+  if (st && st !== 'new') { state = st; if (st === 'out' || st === 'low') why.push({ kind: 'portions', state: st, qty: num(stock.qty), unit: stock.unit }); }
   (linksByDish[dishId] || []).forEach((id) => {
     const it = itemsById[id];
     if (!it) return;
     const s = stateOf(it);
-    if (s === 'new') return;
-    lift(s);
-    if (s === 'out' || s === 'low') why.push({ kind: 'item', itemId: Number(it.id), name: it.name, state: s, qty: num(it.qty), unit: it.unit });
+    if (s === 'out' || s === 'low') check.push({ kind: 'item', itemId: Number(it.id), name: it.name, state: s, qty: num(it.qty), unit: it.unit });
   });
-  why.sort((a, b) => RANK[b.state] - RANK[a.state]);
-  return { state, why };
+  check.sort((a, b) => RANK[b.state] - RANK[a.state] || a.name.localeCompare(b.name));
+  return { state, why, check };
+}
+
+// r92: a dish the chef counted at 0 is Sold out on the menu by itself. It is "ours" (the inventory's) when its
+// sold_out_until is the moment of a count of 0 for it; a manager's own Sold out is never touched.
+async function autoSold(rid, dishId, since) {
+  if (!since) return false;
+  const r = await sb(`/inv_counts?restaurant_id=eq.${rid}&dish_id=eq.${Number(dishId)}&qty=eq.0&at=eq.${encodeURIComponent(since)}&select=id&limit=1`);
+  return r.ok && Array.isArray(r.data) && r.data.length > 0;
+}
+async function setSoldOut(rid, dishId, was, value) {
+  const cond = was ? `sold_out_until=eq.${encodeURIComponent(was)}` : 'sold_out_until=is.null';
+  const r = await sb(`/dishes?id=eq.${Number(dishId)}&restaurant_id=eq.${rid}&${cond}`, { method: 'PATCH', headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ sold_out_until: value }) });
+  return r.ok && Array.isArray(r.data) && r.data.length > 0;
+}
+// the morning: what the chef sold out yesterday comes back on the menu (from 6, the restaurant's time)
+async function clearOldSoldOut(rid, since) {
+  try {
+    const d = await sb(`/dishes?restaurant_id=eq.${rid}&sold_out_until=lt.${encodeURIComponent(since)}&select=id,sold_out_until&limit=500`);
+    if (!d.ok || !Array.isArray(d.data)) return 0;
+    let n = 0;
+    for (const x of d.data) if (await autoSold(rid, x.id, x.sold_out_until) && await setSoldOut(rid, x.id, x.sold_out_until, null)) n += 1;
+    return n;
+  } catch (e) { return 0; }
+}
+// Vercel's daily cron (api/reservations.js): every restaurant, in case no one opened Inventory this morning. Never throws.
+export async function inventoryMorning() {
+  try {
+    const r = await sb('/restaurants?select=id&limit=500');
+    if (!r.ok || !Array.isArray(r.data)) return { error: r.status };
+    let back = 0;
+    for (const x of r.data) back += await clearOldSoldOut(Number(x.id), dayStart(await zoneOf(Number(x.id))).toISOString());
+    return { back };
+  } catch (e) { return { error: e && e.message }; }
 }
 
 // ── who is asking ────────────────────────────────────────────────────────────────
-async function who(res, tasterId, body, req, h, { edit = false } = {}) {
+async function who(res, tasterId, body, req, h, { edit = false, count = false } = {}) {
   const g = await h.gate(res, tasterId, body.restaurantId, LEVEL.crew, req);
   if (!g) return null;
   let canCount = g.level >= LEVEL.manager;
@@ -106,7 +164,8 @@ async function who(res, tasterId, body, req, h, { edit = false } = {}) {
       canCount = p.ok && Array.isArray(p.data) && p.data.some((x) => x.can_count === true);
     }
   }
-  if (!canCount) { res.status(403).json({ error: 'Only managers, and the crew a manager lets count, can see the inventory.' }); return null; }
+  // r91: everyone on the team sees what's left (servers too); counting stays with managers and the crew they tick
+  if (count && !canCount) { res.status(403).json({ error: 'Only managers, and the crew a manager lets count, can count the inventory.' }); return null; }
   const canEdit = g.level >= LEVEL.manager;
   if (edit && !canEdit) { res.status(403).json({ error: 'Only a manager can change the inventory. You can count it.' }); return null; }
   return { ...g, tasterId: Number(tasterId), canCount, canEdit };
@@ -129,11 +188,12 @@ async function zoneOf(rid) {
 
 // Everything one side needs: its ingredients, its dishes, the links, the portions.
 async function loadSide(rid, side) {
-  const [items, dishes, links, stock] = await Promise.all([
+  const [items, dishes, links, stock, tz] = await Promise.all([
     sb(`/inv_items?restaurant_id=eq.${rid}&side=eq.${side}&archived_at=is.null&select=${ITEM_COLS}&order=name.asc&limit=3000`),
     sb(`/dishes?restaurant_id=eq.${rid}&select=${DISH_COLS}&order=sort_order.asc,id.asc&limit=3000`),
     sb(`/inv_links?restaurant_id=eq.${rid}&select=dish_id,item_id&limit=20000`),
     sb(`/inv_dish_stock?restaurant_id=eq.${rid}&select=${STOCK_COLS}&limit=3000`),
+    zoneOf(rid),
   ]);
   if (!items.ok && (items.status === 404 || items.status === 400)) return { notReady: true };
   if (!items.ok || !dishes.ok || !links.ok || !stock.ok || ![items, dishes, links, stock].every((x) => Array.isArray(x.data))) {
@@ -149,9 +209,16 @@ async function loadSide(rid, side) {
     (linksByDish[l.dish_id] = linksByDish[l.dish_id] || []).push(Number(l.item_id));
     (linksByItem[l.item_id] = linksByItem[l.item_id] || []).push(Number(l.dish_id));
   });
-  const stockByDish = {};
-  stock.data.forEach((s) => { if (dishIds.has(Number(s.dish_id))) stockByDish[s.dish_id] = s; });
-  return { items: items.data, itemsById, dishes: sideDishes, linksByDish, linksByItem, stockByDish };
+  const stockByDish = {}, since = dayStart(tz).toISOString();
+  stock.data.forEach((s) => {
+    if (!dishIds.has(Number(s.dish_id))) return;
+    if (s.counted_at && new Date(s.counted_at).toISOString() < since) {          // counted before 6 this morning: not today's
+      s.last_qty = s.qty; s.last_at = s.counted_at; s.last_name = s.counted_name;
+      s.qty = null; s.counted_at = null; s.counted_name = null;
+    }
+    stockByDish[s.dish_id] = s;
+  });
+  return { items: items.data, itemsById, dishes: sideDishes, linksByDish, linksByItem, stockByDish, tz, since };
 }
 
 function dressItem(i, linksByItem) {
@@ -164,15 +231,17 @@ function dressDish(d, L) {
   const ds = dishState(d.id, L.linksByDish, L.itemsById, s);
   return { id: Number(d.id), name: d.name, category: d.restaurant_category || '', kind: d.drink_kind || null, menu: d.menu || 'main',
     hidden: !!d.is_hidden, image: d.image || d.image_open || null, itemIds: (L.linksByDish[d.id] || []).slice(),
-    stock: s ? { unit: s.unit, keep: num(s.keep_qty), warn: num(s.warn_qty), qty: num(s.qty), countedAt: s.counted_at || null,
-                 countedBy: s.counted_name || null, state: stateOf(s) } : null,
-    state: ds.state, why: ds.why };
+    stock: s ? { unit: s.unit, keep: num(s.keep_qty), warn: num(s.warn_qty), warnAt: s.warn_qty === null || s.warn_qty === undefined ? DISH_WARN : num(s.warn_qty),
+                 qty: num(s.qty), countedAt: s.counted_at || null, countedBy: s.counted_name || null, state: stockStateOf(s),
+                 lastQty: s.last_qty === undefined ? null : num(s.last_qty), lastAt: s.last_at || null, lastBy: s.last_name || null } : null,
+    state: ds.state, why: ds.why, check: ds.check, soldOut: !!d.sold_out_until };
 }
 function summaryOf(items, dishes) {
   const z = () => ({ out: 0, low: 0, ok: 0, new: 0, none: 0 });
   const it = z(), di = z();
   items.forEach((i) => { it[i.state] += 1; });
-  dishes.filter((d) => !d.hidden).forEach((d) => { di[d.state] += 1; });
+  di.check = 0; di.soldOut = 0;
+  dishes.filter((d) => !d.hidden).forEach((d) => { di[d.state] += 1; if (d.check && d.check.length) di.check += 1; if (d.soldOut) di.soldOut += 1; });
   let last = null;
   items.forEach((i) => { if (i.countedAt && (!last || i.countedAt > last.at)) last = { at: i.countedAt, by: i.countedBy }; });
   dishes.forEach((d) => { if (d.stock && d.stock.countedAt && (!last || d.stock.countedAt > last.at)) last = { at: d.stock.countedAt, by: d.stock.countedBy }; });
@@ -184,14 +253,15 @@ export async function invGet(req, res, body, tasterId, h) {
   const w = await who(res, tasterId, body, req, h);
   if (!w) return;
   const side = cleanSide(body.side) || 'kitchen';
+  await clearOldSoldOut(w.rid, dayStart(await zoneOf(w.rid)).toISOString());          // r92: yesterday's 0s are back on the menu
   const L = await loadSide(w.rid, side);
   if (L.notReady) return res.status(409).json(NOT_READY);
   if (L.error) return res.status(502).json({ error: L.error });
   const items = L.items.map((i) => dressItem(i, L.linksByItem));
   const dishes = L.dishes.map((d) => dressDish(d, L));
   const places = [...new Set(PLACES[side].concat(items.map((i) => i.place).filter(Boolean)))];
-  return res.status(200).json({ success: true, ready: true, side, canEdit: w.canEdit, canCount: w.canCount, timezone: await zoneOf(w.rid),
-    units: UNITS, dishUnits: DISH_UNITS, places, items, dishes, summary: summaryOf(items, dishes) });
+  return res.status(200).json({ success: true, ready: true, side, canEdit: w.canEdit, canCount: w.canCount, timezone: L.tz, dayStart: L.since,
+    dishWarn: DISH_WARN, resetHour: RESET_HOUR, units: UNITS, dishUnits: DISH_UNITS, places, items, dishes, summary: summaryOf(items, dishes) });
 }
 
 // ── staff_inv_summary: both sides' tiles (the Menu tab's card) ───────────────────
@@ -199,6 +269,7 @@ export async function invSummary(req, res, body, tasterId, h) {
   const w = await who(res, tasterId, body, req, h);
   if (!w) return;
   const out = {};
+  await clearOldSoldOut(w.rid, dayStart(await zoneOf(w.rid)).toISOString());          // r92
   for (const side of ['kitchen', 'bar']) {
     const L = await loadSide(w.rid, side);
     if (L.notReady) return res.status(409).json(NOT_READY);
@@ -388,7 +459,7 @@ export async function invStockSave(req, res, body, tasterId, h) {
 // ── staff_inv_count_save: a count (managers, and crew who count) ─────────────────
 // items: [{ id, qty }], dishes: [{ id, qty }] — what was counted now; what wasn't keeps its last number.
 export async function invCountSave(req, res, body, tasterId, h) {
-  const w = await who(res, tasterId, body, req, h);
+  const w = await who(res, tasterId, body, req, h, { count: true });
   if (!w) return;
   const side = cleanSide(body.side);
   if (!side) return res.status(400).json({ error: 'Kitchen or bar?' });
@@ -411,7 +482,8 @@ export async function invCountSave(req, res, body, tasterId, h) {
   if (L.notReady) return res.status(409).json(NOT_READY);
   if (L.error) return res.status(502).json({ error: L.error });
   for (const id of wi.keys()) if (!L.itemsById[id]) return res.status(404).json({ error: 'One of those ingredients is not there any more. Open Inventory again.' });
-  for (const id of wd.keys()) if (!L.stockByDish[id]) return res.status(404).json({ error: 'One of those dishes is not counted by portions any more. Open Inventory again.' });
+  const sideDish = new Set(L.dishes.map((d) => Number(d.id)));
+  for (const id of wd.keys()) if (!sideDish.has(id)) return res.status(404).json({ error: 'One of those dishes is not on this menu any more. Open Inventory again.' });
 
   const beforeItems = {}, beforeDishes = {};
   L.items.forEach((i) => { beforeItems[i.id] = stateOf(i); });
@@ -431,10 +503,16 @@ export async function invCountSave(req, res, body, tasterId, h) {
   const dishName = {};
   L.dishes.forEach((d) => { dishName[d.id] = d.name; });
   for (const [id, q] of wd) {
-    const s = L.stockByDish[id];
+    let s = L.stockByDish[id];
+    const row = { qty: q, counted_at: at, counted_by: w.tasterId, counted_name: name, updated_at: at };
+    if (s) {
+      jobs.push(() => sb(`/inv_dish_stock?dish_id=eq.${id}&restaurant_id=eq.${w.rid}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) }));
+    } else {                                                                     // r91: the first count of a dish starts counting it
+      s = L.stockByDish[id] = { dish_id: id, unit: 'portion', keep_qty: null, warn_qty: null, qty: null };
+      jobs.push(() => sb('/inv_dish_stock?on_conflict=dish_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({ dish_id: id, restaurant_id: w.rid, ...row }) }));
+    }
     log.push({ restaurant_id: w.rid, dish_id: id, what: dishName[id] || 'A dish', unit: s.unit, qty: q, before_qty: num(s.qty), at, by_id: w.tasterId, by_name: name });
-    jobs.push(() => sb(`/inv_dish_stock?dish_id=eq.${id}&restaurant_id=eq.${w.rid}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' },
-      body: JSON.stringify({ qty: q, counted_at: at, counted_by: w.tasterId, counted_name: name, updated_at: at }) }));
     s.qty = q; s.counted_at = at; s.counted_name = name;
   }
   let failed = 0;
@@ -445,6 +523,20 @@ export async function invCountSave(req, res, body, tasterId, h) {
   const kept = await sb('/inv_counts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(log) });
   if (!kept.ok) console.error('[inventory] the count history was not kept', kept.status);
   if (failed) return res.status(502).json({ error: `${failed} of the ${jobs.length} counts could not be saved. Try Save the count again.` });
+
+  // r92 (Sebastian, 15 Dec): a dish counted at 0 is Sold out on the menu by itself; counted above 0 again, it comes back
+  // (only when it was the count that sold it out: a manager's own Sold out stays). Never because of an ingredient.
+  const soldOut = [], back = [];
+  if (kept.ok) {
+    const dishById = {};
+    L.dishes.forEach((d) => { dishById[Number(d.id)] = d; });
+    for (const [id, q] of wd) {
+      const d = dishById[id];
+      if (!d) continue;
+      if (q <= 0 && !d.sold_out_until) { if (await setSoldOut(w.rid, id, null, at)) soldOut.push(id); }
+      else if (q > 0 && d.sold_out_until && await autoSold(w.rid, id, d.sold_out_until)) { if (await setSoldOut(w.rid, id, d.sold_out_until, null)) back.push(id); }
+    }
+  }
 
   // what is newly Low or Out → the owners and the managers (not the person who counted)
   const worse = (b, a) => (a === 'out' && b !== 'out') || (a === 'low' && b !== 'low' && b !== 'out');
@@ -459,8 +551,8 @@ export async function invCountSave(req, res, body, tasterId, h) {
   L.dishes.forEach((d) => {
     const s = L.stockByDish[d.id];
     if (!s || !wd.has(Number(d.id))) return;
-    const a = stateOf(s), b = beforeDishes[d.id];
-    if (worse(b === 'none' ? 'new' : b, a)) (a === 'out' ? outDishes : lowDishes).push({ name: d.name, used: [] });
+    const a = stockStateOf(s), b = beforeDishes[d.id];
+    if (worse(b === 'none' ? 'new' : b, a)) (a === 'out' ? outDishes : lowDishes).push({ name: a === 'low' ? `${d.name} (${fmt(s.qty)} left)` : soldOut.includes(Number(d.id)) ? `${d.name} (sold out on the menu)` : d.name, used: [] });
   });
   let told = 0;
   const outs = outDishes.concat(outItems), lows = lowDishes.concat(lowItems);
@@ -477,5 +569,5 @@ export async function invCountSave(req, res, body, tasterId, h) {
       tag: `inventory-${w.rid}-${Date.now()}`,
     }, { except: w.tasterId });
   }
-  return res.status(200).json({ success: true, saved: jobs.length, out: outs.length, low: lows.length, told });
+  return res.status(200).json({ success: true, saved: jobs.length, out: outs.length, low: lows.length, told, at, by: name, soldOut, back });
 }

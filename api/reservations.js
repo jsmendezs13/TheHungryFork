@@ -76,6 +76,7 @@ import { support } from './_lib/support.js';      // r34
 import { menuset, publicTop } from './_lib/menuset.js';   // r36
 import { arrivalTokens, qrDataUrl, qrAttachment, QR_CID } from './_lib/qr.js';
 import { eventsPublic, eventsStaff, squareBack, squareEvents, ticketsCron, eventPreview } from './_lib/events.js';
+import { inventoryMorning } from './_lib/inventory.js';   // r92: the dishes the chef sold out yesterday come back
 import { servePhoto } from './_lib/evphoto.js';   // r51: GET /event-photo/<name>.jpg   // r50: event tickets (Square)
 
 // The daily reminder can take a while on a busy day; 30 seconds is inside every
@@ -1495,6 +1496,7 @@ async function remind(req, res) {
   // r50: the event tickets — Square keys renewed, unpaid holds settled, ticket emails not sent yet.
   const tickets = await ticketsCron();
   console.log('[reservations:remind] tickets', JSON.stringify(tickets));
+  console.log('[reservations:remind] inventory', JSON.stringify(await inventoryMorning()));   // r92
   if (!process.env.RESEND_API_KEY) {
     return res.status(200).json({ success: true, forgotten, skipped: 'RESEND_API_KEY is not set in Vercel' });
   }
