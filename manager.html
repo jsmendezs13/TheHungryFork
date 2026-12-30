@@ -3083,6 +3083,8 @@ async function dsChoose(side, value){
 // the card is the Brunch and the Happy Hour. Each: how guests read when it is (the Happy Hour's words as in r58; the
 // Brunch's, menu_settings.brunch_note), when it is served (days and hours, menu_settings.menu_hours: the menu opens on the
 // one being served now, a pink dot on its tab), and what is on it (tap one to open it). Both with migration 49.
+// r94 (30 Dec 2026, Sebastian): the tabs are Brunch · Menu · Happy Hour, each with these words under its name, and the
+// menu always opens on the Menu (the pink dot still marks the one served now). The texts here say so.
 let SV = { 'happy-hour':null, brunch:null };          // the drafts while they are being changed (null: as saved)
 const SV_WORDS = { 'happy-hour':{ name:'Happy Hour', id:'hh', ph:'Sun–Wed 2–7 PM · Thu–Sat 2–6 PM', from:'14:00', to:'19:00' },
                    brunch:{ name:'Brunch', id:'br', ph:'Saturday & Sunday · 11 AM – 4 PM', from:'11:00', to:'16:00' } };
@@ -3106,7 +3108,7 @@ function svNow(m){
 function hhCardHtml(){ return '<div class="m-card hh-card" id="hh-card">'+hhInner()+'</div>'; }
 function hhInner(){
   const head = '<div class="m-eyebrow">Brunch and Happy Hour</div>'
-    + '<div class="tr-lead">The menu page has three tabs: Menu · Brunch · Happy Hour. A tab shows when its menu has something on it. Say when each one is served: while it is, the menu opens on it, with a pink dot on its tab.</div>';
+    + '<div class="tr-lead">The menu page has three tabs: Brunch · Menu · Happy Hour. A tab shows when its menu has something on it. The words you write for “When is…” show under its name on the tab (“ · ” starts a second line). Say when each one is served: while it is, its tab has a pink dot. The menu always opens on the Menu.</div>';
   if(!TR.loaded) return head + '<div class="tr-note">Loading…</div>';
   return head + svSecHtml('happy-hour') + svSecHtml('brunch');
 }
@@ -3133,7 +3135,7 @@ function svSecHtml(m){
     + '<input class="m-input" id="'+w.id+'-when" maxlength="80" placeholder="'+esc(w.ph)+'" value="'+esc(dr.note)+'" oninput="svNote(\''+m+'\',this.value)"'+dis+'></div>'
     + (hoursOk ? '<div class="m-field sv-hours"><div class="m-field-label">The days and hours it is served</div>'+rows
         + (dr.rows.length < 6 ? '<button type="button" class="sv-add" onclick="svAdd(\''+m+'\')"'+dis+'>+ Add days and hours</button>' : '')
-        + '<div class="pk-note">'+(dr.rows.length ? 'While it is served, the menu opens on the '+w.name+'.' : 'None yet: the menu opens on the Menu, and the '+w.name+' is one tap away.')+'</div></div>' : '')
+        + '<div class="pk-note">'+(dr.rows.length ? 'While it is served, its tab has a pink dot. The menu still opens on the Menu.' : 'None yet: no pink dot. The '+w.name+' is one tap away.')+'</div></div>' : '')
     + '<div class="sv-act"><button type="button" class="m-save" id="'+w.id+'-save" onclick="svSave(\''+m+'\')"'+(ready && !busy && svDirty(m) ? '' : ' disabled')+'>'+(busy ? 'Saving…' : 'Save')+'</button>'
     + '<span class="tr-note" id="'+w.id+'-note">'+esc(TR[w.id+'Note'] || '')+'</span></div>'
     + (!ready && !TR.failed ? '<div class="tr-err">Not set up yet: Seb’s Analytics has to run migration '+(hh && !(TR.hhReady && HH_READY) ? '42' : '49')+'.</div>'
